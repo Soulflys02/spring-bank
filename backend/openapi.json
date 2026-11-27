@@ -12,6 +12,54 @@
     "keycloak" : [ ]
   } ],
   "paths" : {
+    "/api/v1/accounts" : {
+      "get" : {
+        "operationId" : "getAccounts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/accounts/{id}" : {
+      "get" : {
+        "operationId" : "getAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/v1/customers" : {
       "post" : {
         "operationId" : "create",
@@ -51,6 +99,22 @@
   },
   "components" : {
     "schemas" : {
+      "AccountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "iban" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "balance", "iban", "id" ]
+      },
       "CustomerResponse" : {
         "type" : "object",
         "properties" : {
