@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import io.github.soulflys02.springbank.account.AccountNotFoundException;
 import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 
@@ -34,6 +35,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CustomerAlreadyExistsException.class)
     ProblemDetail handleCustomerAlreadyExists() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Customer already exists.");
+    }
+
+    @ExceptionHandler(AccountNotFoundException.class)
+    ProblemDetail handleAccountNotFound() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Account not found.");
     }
 
     @ExceptionHandler(Exception.class)

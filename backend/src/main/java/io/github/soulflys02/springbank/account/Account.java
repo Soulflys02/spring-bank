@@ -33,6 +33,10 @@ public class Account {
     protected Account() {
     }
 
+    public UUID getId() {
+        return id;
+    }
+
     public String getIban() {
         return iban;
     }
