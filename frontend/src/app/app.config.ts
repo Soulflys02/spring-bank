@@ -10,6 +10,7 @@ import {
 } from 'keycloak-angular';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { errorInterceptor } from './errors/error-interceptor';
+import { MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS } from '@angular/material/progress-spinner';
 
 const apiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
   urlPattern: /^\/api\//,
@@ -28,6 +29,10 @@ export const appConfig: ApplicationConfig = {
         pkceMethod: 'S256',
       },
     }),
+    {
+      provide: MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS,
+      useValue: { strokeWidth: 4 },
+    },
     {
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
       useValue: [apiCondition],

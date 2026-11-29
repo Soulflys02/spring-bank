@@ -4,17 +4,33 @@
 // Learn more about theming and how to use it for your application's
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+@use './theme-colors' as bank;
 
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: bank.$primary-palette,
+        tertiary: bank.$tertiary-palette,
       ),
       typography: Roboto,
-      density: 0,
+      density: -1,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: #1b365d,
+      corner-small: 4px,
+      corner-medium: 8px,
+      corner-large: 8px,
+      display-small: 700 2.25rem #{'/'} 2.75rem Roboto,
+    )
+  );
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--mat-sys-primary),
+      container-text-color: var(--mat-sys-on-primary),
     )
   );
 }
@@ -36,4 +52,19 @@ body {
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+$heading-typescale: (
+  h1: display-small,
+  h2: headline-large,
+  h3: headline-medium,
+  h4: headline-small,
+  h5: title-large,
+  h6: title-medium,
+);
+
+@each $heading, $typescale in $heading-typescale {
+  #{$heading} {
+    font: var(--mat-sys-#{$typescale});
+    letter-spacing: var(--mat-sys-#{$typescale}-tracking);
+  }
+}
