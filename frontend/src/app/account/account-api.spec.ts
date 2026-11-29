@@ -1,7 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountResponse } from '../api/model/account-response';
+import { AccountResponse } from '../api';
 import { AccountApi } from './account-api';
 
 describe('AccountApi', () => {

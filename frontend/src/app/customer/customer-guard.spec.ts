@@ -4,7 +4,7 @@ import { customerGuard } from './customer-guard';
 import { Component } from '@angular/core';
 import type { Mock } from 'vitest';
 import { of, throwError } from 'rxjs';
-import { CustomerResponse } from '../api/model/customer-response';
+import { CustomerResponse } from '../api';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { CustomerApi } from './customer-api';
 import { HttpErrorResponse } from '@angular/common/http';
