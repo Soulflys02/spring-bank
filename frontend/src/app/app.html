@@ -1,8 +1,7 @@
-<mat-toolbar>
-  <span>Spring Bank</span>
-  <span class="spacer"></span>
-  <span>{{ userName }}</span>
-  <button matButton (click)="openProfile()" data-testid="profile">My profile</button>
-  <button matButton (click)="logout()" data-testid="logout">Logout</button>
-</mat-toolbar>
+@if (isNavigating()) {
+  <div class="flex flex-col gap-4 justify-center items-center h-screen">
+    <mat-spinner aria-label="Loading your account" />
+    <h1>Spring Bank</h1>
+  </div>
+}
 <router-outlet />
