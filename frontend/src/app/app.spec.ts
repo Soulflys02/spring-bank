@@ -1,99 +1,30 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import Keycloak from 'keycloak-js';
-import { of, throwError } from 'rxjs';
-import type { Mock } from 'vitest';
-import { CustomerResponse } from './api/model/customer-response';
+import { provideRouter, Router } from '@angular/router';
+import { NEVER } from 'rxjs';
 import { App } from './app';
-import { CustomerApi } from './customer/customer-api';
 
 describe('App', () => {
-  let keycloak: { tokenParsed: { name: string }; logout: Mock; accountManagement: Mock };
-  let customerApi: { getMe: Mock; create: Mock };
+  it('should show a loading indicator while navigating', () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'slow', canActivate: [() => NEVER], children: [] }])],
+    });
+    const fixture = TestBed.createComponent(App);
 
-  const customer: CustomerResponse = {
-    firstName: 'Ada',
-    lastName: 'Lovelace',
-    email: 'ada.lovelace@example.com',
-  };
+    void TestBed.inject(Router).navigateByUrl('/slow');
+    fixture.detectChanges();
 
-  beforeEach(async () => {
-    keycloak = {
-      tokenParsed: { name: 'Client Test' },
-      logout: vi.fn(),
-      accountManagement: vi.fn(),
-    };
-    customerApi = {
-      getMe: vi.fn().mockReturnValue(of(customer)),
-      create: vi.fn().mockReturnValue(of(customer)),
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [
-        { provide: Keycloak, useValue: keycloak },
-        { provide: CustomerApi, useValue: customerApi },
-      ],
-    }).compileComponents();
+    expect(fixture.nativeElement.querySelector('mat-spinner')).not.toBeNull();
   });
 
-  it('should create the app', () => {
+  it('should hide the loading indicator once the navigation ends', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'fast', children: [] }])],
+    });
     const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
 
-  it('should show the user name', async () => {
-    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/fast');
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('Client Test');
-  });
-
-  it('should log out through Keycloak', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    fixture.nativeElement.querySelector('[data-testid="logout"]').click();
-
-    expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
-  });
-
-  it('should open the profile in Keycloak', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    fixture.nativeElement.querySelector('[data-testid="profile"]').click();
-
-    expect(keycloak.accountManagement).toHaveBeenCalled();
-  });
-
-  it('should not create an existing customer', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    expect(customerApi.getMe).toHaveBeenCalledOnce();
-    expect(customerApi.create).not.toHaveBeenCalled();
-  });
-
-  it('should create a customer who does not exist yet', async () => {
-    customerApi.getMe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' })),
-    );
-
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    expect(customerApi.create).toHaveBeenCalledOnce();
-  });
-
-  it('should not create the customer on another error', async () => {
-    customerApi.getMe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
-    );
-
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-
-    expect(customerApi.create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
   });
 });
