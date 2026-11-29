@@ -1,0 +1,13 @@
+@use '@angular/material' as mat;
+
+:host([data-variant='error']) {
+  @include mat.button-overrides(
+    (
+      outlined-label-text-color: var(--mat-sys-on-error-container),
+      outlined-outline-color: var(--mat-sys-on-error-container),
+      outlined-state-layer-color: var(--mat-sys-on-error-container),
+      text-label-text-color: var(--mat-sys-on-error-container),
+      text-state-layer-color: var(--mat-sys-on-error-container),
+    )
+  );
+}
