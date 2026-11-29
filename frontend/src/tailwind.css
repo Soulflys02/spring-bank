@@ -9,4 +9,12 @@
   --color-on-surface-variant: var(--mat-sys-on-surface-variant);
   --color-surface-container-highest: var(--mat-sys-surface-container-highest);
   --color-error: var(--mat-sys-error);
+  --color-error-container: var(--mat-sys-error-container);
+  --color-on-error-container: var(--mat-sys-on-error-container);
+
+  --text-*: initial;
+  --text-title-medium: var(--mat-sys-title-medium-size);
+  --text-title-medium--line-height: var(--mat-sys-title-medium-line-height);
+  --text-title-medium--letter-spacing: var(--mat-sys-title-medium-tracking);
+  --text-title-medium--font-weight: var(--mat-sys-title-medium-weight);
 }

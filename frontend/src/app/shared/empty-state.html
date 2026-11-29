@@ -1,0 +1,18 @@
+<div class="flex max-w-sm flex-col items-center gap-2">
+  @if (icon(); as icon) {
+    <div
+      class="mb-2 flex size-10 items-center justify-center rounded-(--mat-sys-corner-medium) bg-surface-container-highest group-data-[variant=error]:bg-transparent"
+    >
+      <mat-icon [fontIcon]="icon" />
+    </div>
+  }
+  <p class="text-title-medium">{{ heading() }}</p>
+  @if (description(); as description) {
+    <p class="text-on-surface-variant group-data-[variant=error]:text-inherit">
+      {{ description }}
+    </p>
+  }
+</div>
+<div class="flex w-full max-w-sm min-w-0 flex-col items-center gap-4 empty:hidden">
+  <ng-content />
+</div>
