@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CustomerApi } from './customer-api';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
-import { CustomerResponse } from '../api/model/customer-response';
+import { CustomerResponse } from '../api';
 import { HANDLED_ERROR_STATUSES } from '../errors/error-interceptor';
 
 describe('CustomerApi', () => {

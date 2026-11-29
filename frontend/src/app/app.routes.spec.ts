@@ -6,7 +6,7 @@ import Keycloak from 'keycloak-js';
 import { of } from 'rxjs';
 import type { Mock } from 'vitest';
 import { AccountApi } from './account/account-api';
-import { CustomerResponse } from './api/model/customer-response';
+import { CustomerResponse } from './api';
 import { routes } from './app.routes';
 import { CustomerApi } from './customer/customer-api';
 import { CustomerLayout } from './customer/customer-layout';

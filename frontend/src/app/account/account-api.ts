@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Service } from '@angular/core';
-import { AccountResponse } from '../api/model/account-response';
+import { AccountResponse } from '../api';
 
 @Service()
 export class AccountApi {
