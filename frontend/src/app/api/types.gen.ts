@@ -59,9 +59,9 @@ export type CreateData = {
 
 export type CreateResponses = {
     /**
-     * OK
+     * Created
      */
-    200: CustomerResponse;
+    201: CustomerResponse;
 };
 
 export type CreateResponse = CreateResponses[keyof CreateResponses];
