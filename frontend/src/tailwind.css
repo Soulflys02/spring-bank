@@ -7,5 +7,6 @@
   --color-surface: var(--mat-sys-surface);
   --color-on-surface: var(--mat-sys-on-surface);
   --color-on-surface-variant: var(--mat-sys-on-surface-variant);
+  --color-surface-container-highest: var(--mat-sys-surface-container-highest);
   --color-error: var(--mat-sys-error);
 }
