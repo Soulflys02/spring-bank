@@ -1,0 +1,36 @@
+<h1 id="accounts-title">Your Accounts</h1>
+
+<section class="grid gap-2" [attr.aria-busy]="accountsResource.isLoading()">
+  @if (accountsResource.hasValue()) {
+    <mat-card appearance="outlined">
+      <table mat-table [dataSource]="accountsResource.value()" aria-labelledby="accounts-title">
+        <ng-container matColumnDef="iban">
+          <th mat-header-cell *matHeaderCellDef>IBAN</th>
+          <td mat-cell *matCellDef="let account">{{ account.iban }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="balance">
+          <th mat-header-cell *matHeaderCellDef>Balance</th>
+          <td mat-cell *matCellDef="let account">{{ account.balance | currency: 'EUR' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let account; columns: displayedColumns" data-testid="account"></tr>
+      </table>
+    </mat-card>
+  } @else if (accountsResource.isLoading()) {
+    <app-skeleton class="h-12" />
+    <app-skeleton class="h-12" />
+  } @else if (accountsResource.error()) {
+    <app-empty-state
+      variant="error"
+      icon="error"
+      heading="Your accounts could not be loaded."
+      description="Check your connection and try again."
+    >
+      <button matButton="outlined" data-testid="retry" (click)="accountsResource.reload()">
+        Retry
+      </button>
+    </app-empty-state>
+  }
+</section>

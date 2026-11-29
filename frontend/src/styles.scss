@@ -33,6 +33,13 @@ html {
       container-text-color: var(--mat-sys-on-primary),
     )
   );
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      header-headline-color: var(--mat-sys-on-surface-variant),
+      row-item-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
 }
 
 body {
