@@ -9,6 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.soulflys02.springbank.TestcontainersConfiguration;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,14 +27,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.github.soulflys02.springbank.TestcontainersConfiguration;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
-
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({ TestcontainersConfiguration.class, ApiExceptionHandlerTests.TestController.class })
+@Import({TestcontainersConfiguration.class, ApiExceptionHandlerTests.TestController.class})
 public class ApiExceptionHandlerTests {
     @Autowired
     private MockMvc mockMvc;
@@ -46,8 +45,7 @@ public class ApiExceptionHandlerTests {
 
     @Test
     void invalidBodyListsFieldErrors() throws Exception {
-        mockMvc.perform(
-                post("/test/validation")
+        mockMvc.perform(post("/test/validation")
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"\", \"amount\": -1}"))
@@ -71,12 +69,10 @@ public class ApiExceptionHandlerTests {
     @RequestMapping("/test")
     @RestController
     static class TestController {
-        record Payload(@NotBlank String name, @Positive int amount) {
-        }
+        record Payload(@NotBlank String name, @Positive int amount) {}
 
         @PostMapping("/validation")
-        void validate(@Valid @RequestBody Payload payload) {
-        }
+        void validate(@Valid @RequestBody Payload payload) {}
 
         @GetMapping("/crash")
         void crash() {

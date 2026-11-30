@@ -8,9 +8,6 @@ public record CustomerResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) String lastName,
         @Schema(requiredMode = RequiredMode.REQUIRED) String email) {
     public static CustomerResponse from(Customer customer) {
-        return new CustomerResponse(
-                customer.getFirstName(),
-                customer.getLastName(),
-                customer.getEmail());
+        return new CustomerResponse(customer.getFirstName(), customer.getLastName(), customer.getEmail());
     }
 }

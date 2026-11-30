@@ -7,8 +7,7 @@ final class IbanGenerator {
 
     private static final String COUNTRY_CODE = "LU";
 
-    private IbanGenerator() {
-    }
+    private IbanGenerator() {}
 
     /**
      * Builds a Luxembourg IBAN: 20 characters, no spaces.
@@ -26,7 +25,8 @@ final class IbanGenerator {
             digits.append(Character.getNumericValue(c));
         }
 
-        int remainder = new BigInteger(digits.toString()).mod(BigInteger.valueOf(97)).intValue();
+        int remainder =
+                new BigInteger(digits.toString()).mod(BigInteger.valueOf(97)).intValue();
         String checkDigits = String.format(Locale.ROOT, "%02d", 98 - remainder);
 
         return COUNTRY_CODE + checkDigits + bban;
