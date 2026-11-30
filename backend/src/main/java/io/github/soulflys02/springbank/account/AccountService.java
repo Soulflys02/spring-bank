@@ -1,6 +1,7 @@
 package io.github.soulflys02.springbank.account;
 
 import io.github.soulflys02.springbank.customer.Customer;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -11,9 +12,11 @@ public class AccountService {
     private static final String BANK_CODE = "999";
 
     private final AccountRepository accountRepository;
+    private final EntryRepository entryRepository;
 
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository, EntryRepository entryRepository) {
         this.accountRepository = accountRepository;
+        this.entryRepository = entryRepository;
     }
 
     @Transactional
@@ -24,11 +27,26 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(String keycloakId) {
-        return accountRepository.findAllWithBalance(keycloakId);
+        return accountRepository.findAllByCustomerKeycloakIdOrderByCreatedAt(keycloakId).stream()
+                .map(AccountResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID id, String keycloakId) {
-        return accountRepository.findWithBalance(id, keycloakId).orElseThrow(() -> new AccountNotFoundException(id));
+        return accountRepository
+                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .map(AccountResponse::from)
+                .orElseThrow(() -> new AccountNotFoundException(id));
+    }
+
+    @Transactional
+    public AccountResponse deposit(UUID id, String keycloakId, BigDecimal amount) {
+        Account account = accountRepository
+                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .orElseThrow(() -> new AccountNotFoundException(id));
+        account.credit(amount);
+        entryRepository.save(new Entry(account, amount));
+        return AccountResponse.from(account);
     }
 }

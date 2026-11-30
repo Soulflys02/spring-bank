@@ -3,6 +3,8 @@ package io.github.soulflys02.springbank.account;
 import static io.github.soulflys02.springbank.TestTokens.client;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,10 +15,13 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -79,44 +84,44 @@ class AccountControllerTests {
     }
 
     @Test
-    void balanceIsTheSumOfTheEntries() throws Exception {
+    void listShowsTheBalanceOfEachAccount() throws Exception {
         Account adaSecondAccount = accountService.openAccount(ada);
-        entryRepository.save(new Entry(adaAccount, new BigDecimal("100.00")));
-        entryRepository.save(new Entry(adaAccount, new BigDecimal("-30.50")));
+        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"));
 
         mockMvc.perform(get("/api/v1/accounts").with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].iban").value(adaAccount.getIban()))
-                .andExpect(jsonPath("$[0].balance").value(69.5))
+                .andExpect(jsonPath("$[0].balance").value(130.5))
                 .andExpect(jsonPath("$[1].iban").value(adaSecondAccount.getIban()))
                 .andExpect(jsonPath("$[1].balance").value(0));
     }
 
     @Test
     void retrieveOneAccount() throws Exception {
-        entryRepository.save(new Entry(adaAccount, new BigDecimal("100.00")));
-        entryRepository.save(new Entry(adaAccount, new BigDecimal("-30.50")));
+        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"));
 
-        mockMvc.perform(get("/api/v1/accounts/" + adaAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(adaAccount.getId().toString()))
                 .andExpect(jsonPath("$.iban").value(adaAccount.getIban()))
-                .andExpect(jsonPath("$.balance").value(69.5));
+                .andExpect(jsonPath("$.balance").value(130.5));
     }
 
     @Test
     void canNotRetrieveOtherCustomersAccount() throws Exception {
         Account bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
 
-        mockMvc.perform(get("/api/v1/accounts/" + bobAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
+        mockMvc.perform(get("/api/v1/accounts/{id}", bobAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Account not found."));
     }
 
     @Test
     void canNotRetrieveUnknownAccount() throws Exception {
-        mockMvc.perform(get("/api/v1/accounts/" + UUID.randomUUID()).with(client(ADA_KEYCLOAK_ID)))
+        mockMvc.perform(get("/api/v1/accounts/{id}", UUID.randomUUID()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Account not found."));
     }
@@ -128,7 +133,73 @@ class AccountControllerTests {
 
     @Test
     void onlyCustomerWithClientRoleCanAccessTheAccount() throws Exception {
-        mockMvc.perform(get("/api/v1/accounts/" + adaAccount.getId()).with(jwt()))
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.getId()).with(jwt()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void depositCreditsTheAccount() throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": 100.50}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(adaAccount.getId().toString()))
+                .andExpect(jsonPath("$.balance").value(100.50));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.50));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "0", "-10", "10.555"})
+    void depositRejectsInvalidAmounts(String amount) throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": " + amount + "}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.amount").exists());
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.getId()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void canNotDepositOnOtherCustomersAccount() throws Exception {
+        Account bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", bobAccount.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": 100.50}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Account not found."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", bobAccount.getId()).with(client(BOB_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void canNotDepositOnUnknownAccount() throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": 100.50}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Account not found."));
+    }
+
+    @Test
+    void onlyCustomerWithClientRoleCanDeposit() throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": 100.50}")
+                        .with(jwt()))
                 .andExpect(status().isForbidden());
     }
 

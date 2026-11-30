@@ -13,3 +13,16 @@ export const zCustomerResponse = z.object({
     firstName: z.string(),
     lastName: z.string()
 });
+
+export const zDepositRequest = z.object({
+    amount: z.number().gt(0)
+});
+
+export const zProblemDetail = z.object({
+    detail: z.string().optional(),
+    instance: z.url().optional(),
+    properties: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
+    status: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
+    title: z.string().optional(),
+    type: z.url().optional()
+});

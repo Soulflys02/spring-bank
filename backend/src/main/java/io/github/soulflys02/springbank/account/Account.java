@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
@@ -22,6 +23,7 @@ public class Account {
     private Customer customer;
 
     private String iban;
+    private BigDecimal balance = BigDecimal.ZERO;
 
     @CreationTimestamp
     private Instant createdAt;
@@ -39,5 +41,19 @@ public class Account {
 
     public String getIban() {
         return iban;
+    }
+
+    public BigDecimal getBalance() {
+        return balance;
+    }
+
+    /**
+     * Adds a credit to the balance. The caller records the matching {@link Entry} in the same
+     * transaction, so that the balance always equals the sum of the account's entries.
+     *
+     * @param amount strictly positive, with at most two decimals (validated at the API boundary, not here)
+     */
+    public void credit(BigDecimal amount) {
+        this.balance = this.balance.add(amount);
     }
 }
