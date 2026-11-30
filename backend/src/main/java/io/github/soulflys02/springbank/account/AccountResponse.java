@@ -8,4 +8,8 @@ import java.util.UUID;
 public record AccountResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) String iban,
-        @Schema(requiredMode = RequiredMode.REQUIRED) BigDecimal balance) {}
+        @Schema(requiredMode = RequiredMode.REQUIRED) BigDecimal balance) {
+    public static AccountResponse from(Account account) {
+        return new AccountResponse(account.getId(), account.getIban(), account.getBalance());
+    }
+}

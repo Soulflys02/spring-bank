@@ -16,6 +16,23 @@ export type CustomerResponse = {
     lastName: string;
 };
 
+export type DepositRequest = {
+    amount: number;
+};
+
+export type ProblemDetail = {
+    detail?: string;
+    instance?: string;
+    properties?: {
+        [key: string]: {
+            [key: string]: unknown;
+        };
+    };
+    status?: number;
+    title?: string;
+    type?: string;
+};
+
 export type GetAccountsData = {
     body?: never;
     path?: never;
@@ -49,6 +66,37 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type DepositData = {
+    body: DepositRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/accounts/{id}/deposits';
+};
+
+export type DepositErrors = {
+    /**
+     * Invalid amount
+     */
+    400: ProblemDetail;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+};
+
+export type DepositError = DepositErrors[keyof DepositErrors];
+
+export type DepositResponses = {
+    /**
+     * The account with its new balance
+     */
+    200: AccountResponse;
+};
+
+export type DepositResponse = DepositResponses[keyof DepositResponses];
 
 export type CreateData = {
     body?: never;
