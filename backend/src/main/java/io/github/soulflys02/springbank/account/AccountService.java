@@ -1,12 +1,10 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.customer.Customer;
 import java.util.List;
 import java.util.UUID;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import io.github.soulflys02.springbank.customer.Customer;
 
 @Service
 public class AccountService {
@@ -31,7 +29,6 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID id, String keycloakId) {
-        return accountRepository.findWithBalance(id, keycloakId)
-                .orElseThrow(() -> new AccountNotFoundException(id));
+        return accountRepository.findWithBalance(id, keycloakId).orElseThrow(() -> new AccountNotFoundException(id));
     }
 }

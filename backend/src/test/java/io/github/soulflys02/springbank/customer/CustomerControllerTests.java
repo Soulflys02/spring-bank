@@ -11,6 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.soulflys02.springbank.TestcontainersConfiguration;
+import io.github.soulflys02.springbank.account.Account;
+import io.github.soulflys02.springbank.account.AccountRepository;
+import io.github.soulflys02.springbank.account.EntryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +23,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import io.github.soulflys02.springbank.TestcontainersConfiguration;
-import io.github.soulflys02.springbank.account.Account;
-import io.github.soulflys02.springbank.account.AccountRepository;
-import io.github.soulflys02.springbank.account.EntryRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -106,15 +105,14 @@ class CustomerControllerTests {
                 .andExpect(jsonPath("$.lastName").value("King"));
 
         assertThat(customerRepository.findByKeycloakId(KEYCLOAK_ID))
-                .hasValueSatisfying(customer -> assertThat(customer.getLastName()).isEqualTo("King"));
+                .hasValueSatisfying(
+                        customer -> assertThat(customer.getLastName()).isEqualTo("King"));
     }
 
     @Test
     void customersEndpointsRequireTheClientRole() throws Exception {
-        mockMvc.perform(post("/api/v1/customers").with(jwt()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/customers").with(jwt())).andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/v1/customers/me").with(jwt()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/customers/me").with(jwt())).andExpect(status().isForbidden());
     }
 }

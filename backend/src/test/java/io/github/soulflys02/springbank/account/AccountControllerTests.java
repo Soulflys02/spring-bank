@@ -6,9 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.soulflys02.springbank.TestcontainersConfiguration;
+import io.github.soulflys02.springbank.customer.Customer;
+import io.github.soulflys02.springbank.customer.CustomerRepository;
 import java.math.BigDecimal;
 import java.util.UUID;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +18,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
-
-import io.github.soulflys02.springbank.TestcontainersConfiguration;
-import io.github.soulflys02.springbank.customer.Customer;
-import io.github.soulflys02.springbank.customer.CustomerRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -30,12 +28,16 @@ class AccountControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
     @Autowired
     private CustomerRepository customerRepository;
+
     @Autowired
     private AccountRepository accountRepository;
+
     @Autowired
     private EntryRepository entryRepository;
+
     @Autowired
     private AccountService accountService;
 
@@ -121,8 +123,7 @@ class AccountControllerTests {
 
     @Test
     void onlyCustomerWithClientRoleCanAccessTheAccounts() throws Exception {
-        mockMvc.perform(get("/api/v1/accounts").with(jwt()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/accounts").with(jwt())).andExpect(status().isForbidden());
     }
 
     @Test

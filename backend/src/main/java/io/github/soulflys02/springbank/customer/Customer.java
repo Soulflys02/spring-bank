@@ -1,15 +1,13 @@
 package io.github.soulflys02.springbank.customer;
 
-import java.time.Instant;
-import java.util.UUID;
-
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 public class Customer {
@@ -17,12 +15,15 @@ public class Customer {
     @GeneratedValue
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
+
     private String keycloakId;
     private String firstName;
     private String lastName;
     private String email;
+
     @CreationTimestamp
     private Instant createdAt;
+
     @UpdateTimestamp
     private Instant updatedAt;
 
@@ -33,8 +34,7 @@ public class Customer {
         this.email = email;
     }
 
-    protected Customer() {
-    }
+    protected Customer() {}
 
     public UUID getId() {
         return id;

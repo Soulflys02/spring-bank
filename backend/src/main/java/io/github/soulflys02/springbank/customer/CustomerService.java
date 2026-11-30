@@ -1,9 +1,8 @@
 package io.github.soulflys02.springbank.customer;
 
+import io.github.soulflys02.springbank.account.AccountService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import io.github.soulflys02.springbank.account.AccountService;
 
 @Service
 public class CustomerService {
@@ -17,7 +16,8 @@ public class CustomerService {
 
     @Transactional
     public Customer getCurrentCustomer(String keycloakId, String firstName, String lastName, String email) {
-        Customer customer = customerRepository.findByKeycloakId(keycloakId)
+        Customer customer = customerRepository
+                .findByKeycloakId(keycloakId)
                 .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
         customer.updateProfile(firstName, lastName, email);
         return customer;

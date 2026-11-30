@@ -1,9 +1,11 @@
 package io.github.soulflys02.springbank.web;
 
+import io.github.soulflys02.springbank.account.AccountNotFoundException;
+import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
+import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,10 +20,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import io.github.soulflys02.springbank.account.AccountNotFoundException;
-import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
-import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -51,10 +49,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request) {
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,

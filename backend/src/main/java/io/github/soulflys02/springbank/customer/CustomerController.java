@@ -1,7 +1,6 @@
 package io.github.soulflys02.springbank.customer;
 
 import java.net.URI;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,5 +40,4 @@ public class CustomerController {
                 jwt.getClaimAsString("email"));
         return ResponseEntity.created(URI.create("/api/v1/customers/me")).body(CustomerResponse.from(customer));
     }
-
 }
