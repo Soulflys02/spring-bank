@@ -3,8 +3,10 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccountResponse } from '../api';
 import { AccountApi } from './account-api';
+import { firstValueFrom } from 'rxjs';
 
 describe('AccountApi', () => {
+  let service: AccountApi;
   let httpTesting: HttpTestingController;
 
   const accounts: AccountResponse[] = [
@@ -16,6 +18,7 @@ describe('AccountApi', () => {
       providers: [provideHttpClientTesting()],
     });
     httpTesting = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(AccountApi);
   });
 
   afterEach(() => {
@@ -23,13 +26,27 @@ describe('AccountApi', () => {
   });
 
   it('should load the accounts of the customer', async () => {
-    const accountApi = TestBed.inject(AccountApi);
-    const accountsResource = TestBed.runInInjectionContext(() => accountApi.list());
+    const accountsResource = TestBed.runInInjectionContext(() => service.list());
     TestBed.tick();
 
     httpTesting.expectOne({ method: 'GET', url: '/api/v1/accounts' }).flush(accounts);
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(accountsResource.value()).toEqual(accounts);
+  });
+
+  it('should send the deposit and return the updated account', async () => {
+    const updatedAccount: AccountResponse = { ...accounts[0], balance: 1335 };
+    const deposit$ = service.deposit(accounts[0].id, { amount: 100.5 });
+    const depositPromise = firstValueFrom(deposit$);
+
+    const req = httpTesting.expectOne({
+      method: 'POST',
+      url: `/api/v1/accounts/${accounts[0].id}/deposits`,
+    });
+    req.flush(updatedAccount);
+
+    expect(req.request.body).toEqual({ amount: 100.5 });
+    expect(await depositPromise).toEqual(updatedAccount);
   });
 });
