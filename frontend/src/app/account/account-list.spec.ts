@@ -3,9 +3,16 @@ import { TestBed } from '@angular/core/testing';
 import { AccountResponse } from '../api';
 import { AccountApi } from './account-api';
 import { AccountList } from './account-list';
+import { of } from 'rxjs';
+import { DepositDialog } from './deposit-dialog/deposit-dialog';
+import { MatDialog } from '@angular/material/dialog';
 
 describe('AccountList', () => {
   let loadAccounts: () => Promise<AccountResponse[]>;
+
+  const dialogStub = {
+    open: vi.fn(),
+  };
 
   const accounts: AccountResponse[] = [
     { id: '0193a1b2-0000-7000-8000-000000000001', iban: 'LU359990000000000001', balance: 1234.5 },
@@ -14,12 +21,14 @@ describe('AccountList', () => {
 
   beforeEach(() => {
     loadAccounts = () => Promise.resolve(accounts);
+    dialogStub.open.mockReset().mockReturnValue({ afterClosed: () => of(undefined) });
     TestBed.configureTestingModule({
       providers: [
         {
           provide: AccountApi,
           useValue: { list: () => resource({ loader: () => loadAccounts() }) },
         },
+        { provide: MatDialog, useValue: dialogStub },
       ],
     });
   });
@@ -30,9 +39,9 @@ describe('AccountList', () => {
 
     const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
     expect(shownAccounts.length).toBe(2);
-    expect(shownAccounts[0].textContent).toContain('LU359990000000000001');
+    expect(shownAccounts[0].textContent).toContain('LU35 9990 0000 0000 0001');
     expect(shownAccounts[0].textContent).toContain('€1,234.50');
-    expect(shownAccounts[1].textContent).toContain('LU089990000000000002');
+    expect(shownAccounts[1].textContent).toContain('LU08 9990 0000 0000 0002');
     expect(shownAccounts[1].textContent).toContain('€0.00');
   });
 
@@ -70,5 +79,44 @@ describe('AccountList', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelectorAll('[data-testid="account"]').length).toBe(2);
+  });
+
+  it('should open the deposit dialog when the user clicks the deposit button', async () => {
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
+    await fixture.whenStable();
+
+    expect(dialogStub.open).toHaveBeenCalledWith(
+      DepositDialog,
+      expect.objectContaining({ data: accounts[0] }),
+    );
+  });
+
+  it('should show the new balance after a deposit', async () => {
+    const updatedAccount: AccountResponse = { ...accounts[0], balance: 1245 };
+    dialogStub.open.mockReturnValue({ afterClosed: () => of(updatedAccount) });
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    loadAccounts = () => Promise.resolve([updatedAccount, accounts[1]]);
+    fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
+    await fixture.whenStable();
+
+    const firstAccount = fixture.nativeElement.querySelector('[data-testid="account"]');
+    expect(firstAccount.textContent).toContain('€1,245.00');
+  });
+
+  it('should not reload the accounts when the dialog closes without a deposit', async () => {
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    loadAccounts = () => Promise.resolve([{ ...accounts[0], balance: 1245 }, accounts[1]]);
+    fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
+    await fixture.whenStable();
+
+    const firstAccount = fixture.nativeElement.querySelector('[data-testid="account"]');
+    expect(firstAccount.textContent).toContain('€1,234.50');
   });
 });

@@ -2,13 +2,17 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { EmptyState } from '../shared/empty-state';
 import { Skeleton } from '../shared/skeleton';
 import { AccountApi } from './account-api';
+import { DepositDialog } from './deposit-dialog/deposit-dialog';
+import { AccountResponse } from '../api';
+import { IbanPipe } from './iban/iban-pipe';
 
 @Component({
-  imports: [MatButton, MatCard, MatTableModule, CurrencyPipe, EmptyState, Skeleton],
+  imports: [MatButton, MatCard, MatTableModule, CurrencyPipe, IbanPipe, EmptyState, Skeleton],
   selector: 'app-account-list',
   styleUrl: './account-list.scss',
   templateUrl: './account-list.html',
@@ -16,6 +20,21 @@ import { AccountApi } from './account-api';
 })
 export class AccountList {
   private readonly accountApi = inject(AccountApi);
+  private readonly dialog = inject(MatDialog);
   protected readonly accountsResource = this.accountApi.list();
-  protected readonly displayedColumns = ['iban', 'balance'];
+  protected readonly displayedColumns = ['iban', 'balance', 'actions'];
+
+  protected openDeposit(account: AccountResponse) {
+    this.dialog
+      .open<DepositDialog, AccountResponse, AccountResponse>(DepositDialog, {
+        data: account,
+        width: '440px',
+      })
+      .afterClosed()
+      .subscribe((updatedAccount) => {
+        if (updatedAccount) {
+          this.accountsResource.reload();
+        }
+      });
+  }
 }
