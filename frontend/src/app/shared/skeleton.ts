@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
   selector: 'app-skeleton',
   template: '',
   host: {
-    class: 'block animate-pulse rounded-(--mat-sys-corner-medium) bg-surface-container-highest',
+    class: 'block animate-pulse rounded-medium bg-surface-container-highest',
     'aria-hidden': 'true',
   },
 })

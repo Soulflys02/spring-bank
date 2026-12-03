@@ -8,9 +8,13 @@
   --color-on-surface: var(--mat-sys-on-surface);
   --color-on-surface-variant: var(--mat-sys-on-surface-variant);
   --color-surface-container-highest: var(--mat-sys-surface-container-highest);
+  --color-outline-variant: var(--mat-sys-outline-variant);
   --color-error: var(--mat-sys-error);
   --color-error-container: var(--mat-sys-error-container);
   --color-on-error-container: var(--mat-sys-on-error-container);
+
+  --radius-*: initial;
+  --radius-medium: var(--mat-sys-corner-medium);
 
   --text-*: initial;
   --text-title-medium: var(--mat-sys-title-medium-size);
