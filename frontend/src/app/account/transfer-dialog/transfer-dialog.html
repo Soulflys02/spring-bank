@@ -1,0 +1,44 @@
+<form [formRoot]="transferForm">
+  <h2 mat-dialog-title>New transfer</h2>
+  <mat-dialog-content class="space-y-2">
+    <mat-form-field class="w-full">
+      <mat-label>From</mat-label>
+      <mat-select [formField]="transferForm.fromAccountId">
+        @for (account of accounts; track account.id) {
+          <mat-option [value]="account.id">{{ account.iban | iban }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Balance: {{ selectedBalance() | currency: 'EUR' }}</mat-hint>
+    </mat-form-field>
+    <mat-form-field class="w-full" floatLabel="always">
+      <mat-label>Beneficiary IBAN</mat-label>
+      <input
+        matInput
+        [formField]="transferForm.toIban"
+        placeholder="LU00 0000 0000 0000 0000"
+        data-testid="beneficiary-iban"
+      />
+      <mat-hint>Spaces are allowed.</mat-hint>
+      <mat-error>{{ transferForm.toIban().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="w-full" floatLabel="always">
+      <mat-label>Amount</mat-label>
+      <span matTextPrefix>€&nbsp;</span>
+      <input
+        matInput
+        [formField]="transferForm.amount"
+        placeholder="0"
+        type="number"
+        data-testid="amount"
+      />
+      <mat-hint>In euros, at most two decimals.</mat-hint>
+      <mat-error>{{ transferForm.amount().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close>Cancel</button>
+    <button matButton="filled" type="submit" [disabled]="transferForm().submitting()">
+      Transfer
+    </button>
+  </mat-dialog-actions>
+</form>

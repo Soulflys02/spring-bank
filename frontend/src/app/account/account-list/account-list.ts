@@ -10,6 +10,7 @@ import { AccountApi } from '../account-api';
 import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { AccountResponse } from '../../api';
 import { IbanPipe } from '../iban-pipe';
+import { TransferDialog } from '../transfer-dialog/transfer-dialog';
 
 @Component({
   imports: [MatButton, MatCard, MatTableModule, CurrencyPipe, IbanPipe, EmptyState, Skeleton],
@@ -28,6 +29,20 @@ export class AccountList {
     this.dialog
       .open<DepositDialog, AccountResponse, AccountResponse>(DepositDialog, {
         data: account,
+        width: '440px',
+      })
+      .afterClosed()
+      .subscribe((updatedAccount) => {
+        if (updatedAccount) {
+          this.accountsResource.reload();
+        }
+      });
+  }
+
+  protected openTransfer(accounts: AccountResponse[]) {
+    this.dialog
+      .open<TransferDialog, AccountResponse[], AccountResponse>(TransferDialog, {
+        data: accounts,
         width: '440px',
       })
       .afterClosed()
