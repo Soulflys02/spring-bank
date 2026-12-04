@@ -7,11 +7,15 @@ import { of } from 'rxjs';
 import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { MatDialog } from '@angular/material/dialog';
 import { TransferDialog } from '../transfer-dialog/transfer-dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 describe('AccountList', () => {
   let loadAccounts: () => Promise<AccountResponse[]>;
 
   const dialogStub = {
+    open: vi.fn(),
+  };
+  const snackBarStub = {
     open: vi.fn(),
   };
 
@@ -23,6 +27,7 @@ describe('AccountList', () => {
   beforeEach(() => {
     loadAccounts = () => Promise.resolve(accounts);
     dialogStub.open.mockReset().mockReturnValue({ afterClosed: () => of(undefined) });
+    snackBarStub.open.mockReset();
     TestBed.configureTestingModule({
       providers: [
         {
@@ -30,6 +35,7 @@ describe('AccountList', () => {
           useValue: { list: () => resource({ loader: () => loadAccounts() }) },
         },
         { provide: MatDialog, useValue: dialogStub },
+        { provide: MatSnackBar, useValue: snackBarStub },
       ],
     });
   });
@@ -95,7 +101,7 @@ describe('AccountList', () => {
     );
   });
 
-  it('should show the new balance after a deposit', async () => {
+  it('should show the new balance and confirm the deposit', async () => {
     const updatedAccount: AccountResponse = { ...accounts[0], balance: 1245 };
     dialogStub.open.mockReturnValue({ afterClosed: () => of(updatedAccount) });
     const fixture = TestBed.createComponent(AccountList);
@@ -106,6 +112,7 @@ describe('AccountList', () => {
 
     const firstAccount = fixture.nativeElement.querySelector('[data-testid="account"]');
     expect(firstAccount.textContent).toContain('€1,245.00');
+    expect(snackBarStub.open).toHaveBeenCalledWith('Deposit made.', 'Close');
   });
 
   it('should not reload the accounts when the dialog closes without a deposit', async () => {
@@ -118,6 +125,7 @@ describe('AccountList', () => {
 
     const firstAccount = fixture.nativeElement.querySelector('[data-testid="account"]');
     expect(firstAccount.textContent).toContain('€1,234.50');
+    expect(snackBarStub.open).not.toHaveBeenCalled();
   });
 
   it('should open the new transfer dialog when the user clicks the new transfer button', async () => {
@@ -133,7 +141,7 @@ describe('AccountList', () => {
     );
   });
 
-  it('should show the new balances of both accounts after a transfer between them', async () => {
+  it('should show the new balances of both accounts and confirm a transfer between them', async () => {
     const debitedAccount: AccountResponse = { ...accounts[0], balance: 1134.5 };
     const creditedAccount: AccountResponse = { ...accounts[1], balance: 100 };
     dialogStub.open.mockReturnValue({ afterClosed: () => of(debitedAccount) });
@@ -147,5 +155,6 @@ describe('AccountList', () => {
     const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
     expect(shownAccounts[0].textContent).toContain('€1,134.50');
     expect(shownAccounts[1].textContent).toContain('€100.00');
+    expect(snackBarStub.open).toHaveBeenCalledWith('Transfer sent.', 'Close');
   });
 });

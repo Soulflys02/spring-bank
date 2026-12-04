@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Skeleton } from '../../shared/skeleton/skeleton';
@@ -22,6 +23,7 @@ import { TransferDialog } from '../transfer-dialog/transfer-dialog';
 export class AccountList {
   private readonly accountApi = inject(AccountApi);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   protected readonly accountsResource = this.accountApi.list();
   protected readonly displayedColumns = ['iban', 'balance', 'actions'];
 
@@ -37,6 +39,7 @@ export class AccountList {
           this.accountsResource.update((accounts) =>
             accounts!.map((shown) => (shown.id === updatedAccount.id ? updatedAccount : shown)),
           );
+          this.snackBar.open('Deposit made.', 'Close');
         }
       });
   }
@@ -51,6 +54,7 @@ export class AccountList {
       .subscribe((updatedAccount) => {
         if (updatedAccount) {
           this.accountsResource.reload();
+          this.snackBar.open('Transfer sent.', 'Close');
         }
       });
   }
