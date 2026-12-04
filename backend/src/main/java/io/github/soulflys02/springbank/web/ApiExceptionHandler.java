@@ -1,6 +1,9 @@
 package io.github.soulflys02.springbank.web;
 
-import io.github.soulflys02.springbank.account.AccountNotFoundException;
+import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
+import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
+import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
+import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 import java.util.Map;
@@ -38,6 +41,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccountNotFoundException.class)
     ProblemDetail handleAccountNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Account not found.");
+    }
+
+    @ExceptionHandler(SameAccountTransferException.class)
+    ProblemDetail handleSameAccountTransfer() {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNPROCESSABLE_CONTENT, "Cannot transfer to the same account.");
+    }
+
+    @ExceptionHandler(BeneficiaryNotFoundException.class)
+    ProblemDetail handleBeneficiaryNotFound() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Beneficiary account not found.");
+    }
+
+    @ExceptionHandler(InsufficientFundsException.class)
+    ProblemDetail handleInsufficientFunds() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Insufficient funds for the transfer.");
     }
 
     @ExceptionHandler(Exception.class)

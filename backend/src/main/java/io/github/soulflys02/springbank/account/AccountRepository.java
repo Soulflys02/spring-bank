@@ -13,4 +13,6 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     List<Account> findAllByCustomerKeycloakIdOrderByCreatedAt(String keycloakId);
 
     Optional<Account> findByIdAndCustomerKeycloakId(UUID id, String keycloakId);
+
+    Optional<Account> findByIban(String iban);
 }

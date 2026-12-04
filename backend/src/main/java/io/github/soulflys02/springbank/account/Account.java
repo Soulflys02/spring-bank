@@ -1,5 +1,6 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
 import io.github.soulflys02.springbank.customer.Customer;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -55,5 +56,19 @@ public class Account {
      */
     public void credit(BigDecimal amount) {
         this.balance = this.balance.add(amount);
+    }
+
+    /**
+     * Subtracts a debit from the balance. The caller records the matching {@link Entry} in the same
+     * transaction, so that the balance always equals the sum of the account's entries.
+     *
+     * @param amount strictly positive, with at most two decimals (validated at the API boundary, not here)
+     * @throws IllegalArgumentException if the balance would become negative
+     */
+    public void debit(BigDecimal amount) {
+        if (this.balance.subtract(amount).compareTo(BigDecimal.ZERO) < 0) {
+            throw new InsufficientFundsException();
+        }
+        this.balance = this.balance.subtract(amount);
     }
 }
