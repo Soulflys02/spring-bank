@@ -4,12 +4,12 @@ import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
-import { EmptyState } from '../shared/empty-state';
-import { Skeleton } from '../shared/skeleton';
-import { AccountApi } from './account-api';
-import { DepositDialog } from './deposit-dialog/deposit-dialog';
-import { AccountResponse } from '../api';
-import { IbanPipe } from './iban/iban-pipe';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
+import { AccountApi } from '../account-api';
+import { DepositDialog } from '../deposit-dialog/deposit-dialog';
+import { AccountResponse } from '../../api';
+import { IbanPipe } from '../iban-pipe';
 
 @Component({
   imports: [MatButton, MatCard, MatTableModule, CurrencyPipe, IbanPipe, EmptyState, Skeleton],

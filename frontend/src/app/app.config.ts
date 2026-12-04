@@ -9,7 +9,7 @@ import {
   provideKeycloak,
 } from 'keycloak-angular';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { errorInterceptor } from './errors/error-interceptor';
+import { errorInterceptor } from './core/error-interceptor';
 import { MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS } from '@angular/material/progress-spinner';
 
 const apiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({

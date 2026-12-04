@@ -3,7 +3,7 @@ import { CustomerApi } from './customer-api';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
 import { CustomerResponse } from '../api';
-import { HANDLED_ERROR_STATUSES } from '../errors/error-interceptor';
+import { HANDLED_ERROR_STATUSES } from '../core/error-interceptor';
 
 describe('CustomerApi', () => {
   let service: CustomerApi;
