@@ -49,4 +49,20 @@ describe('AccountApi', () => {
     expect(req.request.body).toEqual({ amount: 100.5 });
     expect(await depositPromise).toEqual(updatedAccount);
   });
+
+  it('should send the transfer and return the updated debited account', async () => {
+    const updatedAccount: AccountResponse = { ...accounts[0], balance: 1134.5 };
+    const transferPromise = firstValueFrom(
+      service.transfer(accounts[0].id, { toIban: 'LU089990000000000002', amount: 100 }),
+    );
+
+    const req = httpTesting.expectOne({
+      method: 'POST',
+      url: `/api/v1/accounts/${accounts[0].id}/transfers`,
+    });
+    req.flush(updatedAccount);
+
+    expect(req.request.body).toEqual({ toIban: 'LU089990000000000002', amount: 100 });
+    expect(await transferPromise).toEqual(updatedAccount);
+  });
 });

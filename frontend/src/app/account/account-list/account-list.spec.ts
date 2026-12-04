@@ -6,6 +6,7 @@ import { AccountList } from './account-list';
 import { of } from 'rxjs';
 import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { MatDialog } from '@angular/material/dialog';
+import { TransferDialog } from '../transfer-dialog/transfer-dialog';
 
 describe('AccountList', () => {
   let loadAccounts: () => Promise<AccountResponse[]>;
@@ -118,5 +119,34 @@ describe('AccountList', () => {
 
     const firstAccount = fixture.nativeElement.querySelector('[data-testid="account"]');
     expect(firstAccount.textContent).toContain('€1,234.50');
+  });
+
+  it('should open the new transfer dialog when the user clicks the new transfer button', async () => {
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('[data-testid="new-transfer"]').click();
+    await fixture.whenStable();
+
+    expect(dialogStub.open).toHaveBeenCalledWith(
+      TransferDialog,
+      expect.objectContaining({ data: accounts }),
+    );
+  });
+
+  it('should show the new balances of both accounts after a transfer between them', async () => {
+    const debitedAccount: AccountResponse = { ...accounts[0], balance: 1134.5 };
+    const creditedAccount: AccountResponse = { ...accounts[1], balance: 100 };
+    dialogStub.open.mockReturnValue({ afterClosed: () => of(debitedAccount) });
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    loadAccounts = () => Promise.resolve([debitedAccount, creditedAccount]);
+    fixture.nativeElement.querySelector('[data-testid="new-transfer"]').click();
+    await fixture.whenStable();
+
+    const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
+    expect(shownAccounts[0].textContent).toContain('€1,134.50');
+    expect(shownAccounts[1].textContent).toContain('€100.00');
   });
 });
