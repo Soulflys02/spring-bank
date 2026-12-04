@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { customerGuard } from './customer/customer-guard';
-import { CustomerLayout } from './customer/customer-layout';
+import { CustomerLayout } from './customer/customer-layout/customer-layout';
 
 export const routes: Routes = [
   {
@@ -10,7 +10,8 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () => import('./account/account-list').then((m) => m.AccountList),
+        loadComponent: () =>
+          import('./account/account-list/account-list').then((m) => m.AccountList),
       },
     ],
   },

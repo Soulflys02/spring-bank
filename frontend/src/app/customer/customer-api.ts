@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CustomerResponse } from '../api';
-import { HANDLED_ERROR_STATUSES } from '../errors/error-interceptor';
+import { HANDLED_ERROR_STATUSES } from '../core/error-interceptor';
 
 @Service()
 export class CustomerApi {

@@ -9,7 +9,7 @@ import { AccountApi } from './account/account-api';
 import { CustomerResponse } from './api';
 import { routes } from './app.routes';
 import { CustomerApi } from './customer/customer-api';
-import { CustomerLayout } from './customer/customer-layout';
+import { CustomerLayout } from './customer/customer-layout/customer-layout';
 
 describe('routes', () => {
   let customerApi: { getMe: Mock; create: Mock };

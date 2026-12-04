@@ -4,7 +4,7 @@ import { AccountResponse, DepositRequest } from '../../api';
 import { CurrencyPipe } from '@angular/common';
 import { MatInputModule } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
-import { IbanPipe } from '../iban/iban-pipe';
+import { IbanPipe } from '../iban-pipe';
 import { AccountApi } from '../account-api';
 import { form, FormRoot, FormField } from '@angular/forms/signals';
 import { depositSchema } from './deposit-schema';

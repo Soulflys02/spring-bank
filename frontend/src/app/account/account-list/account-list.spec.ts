@@ -1,10 +1,10 @@
 import { resource } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountResponse } from '../api';
-import { AccountApi } from './account-api';
+import { AccountResponse } from '../../api';
+import { AccountApi } from '../account-api';
 import { AccountList } from './account-list';
 import { of } from 'rxjs';
-import { DepositDialog } from './deposit-dialog/deposit-dialog';
+import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { MatDialog } from '@angular/material/dialog';
 
 describe('AccountList', () => {
