@@ -11,6 +11,7 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { errorInterceptor } from './core/error-interceptor';
 import { MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS } from '@angular/material/progress-spinner';
+import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 
 const apiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
   urlPattern: /^\/api\//,
@@ -32,6 +33,10 @@ export const appConfig: ApplicationConfig = {
     {
       provide: MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS,
       useValue: { strokeWidth: 4 },
+    },
+    {
+      provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,
+      useValue: { duration: 5000 },
     },
     {
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
