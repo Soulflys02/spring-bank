@@ -101,7 +101,6 @@ describe('AccountList', () => {
     const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
-    loadAccounts = () => Promise.resolve([updatedAccount, accounts[1]]);
     fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
     await fixture.whenStable();
 

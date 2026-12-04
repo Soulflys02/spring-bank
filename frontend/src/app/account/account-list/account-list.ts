@@ -34,7 +34,9 @@ export class AccountList {
       .afterClosed()
       .subscribe((updatedAccount) => {
         if (updatedAccount) {
-          this.accountsResource.reload();
+          this.accountsResource.update((accounts) =>
+            accounts!.map((shown) => (shown.id === updatedAccount.id ? updatedAccount : shown)),
+          );
         }
       });
   }
