@@ -33,6 +33,11 @@ export type ProblemDetail = {
     type?: string;
 };
 
+export type TransferRequest = {
+    amount: number;
+    toIban: string;
+};
+
 export type GetAccountsData = {
     body?: never;
     path?: never;
@@ -42,7 +47,7 @@ export type GetAccountsData = {
 
 export type GetAccountsResponses = {
     /**
-     * OK
+     * The customer's accounts, oldest first
      */
     200: Array<AccountResponse>;
 };
@@ -58,9 +63,18 @@ export type GetAccountData = {
     url: '/api/v1/accounts/{id}';
 };
 
+export type GetAccountErrors = {
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+};
+
+export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
+
 export type GetAccountResponses = {
     /**
-     * OK
+     * The account
      */
     200: AccountResponse;
 };
@@ -97,6 +111,45 @@ export type DepositResponses = {
 };
 
 export type DepositResponse = DepositResponses[keyof DepositResponses];
+
+export type TransferData = {
+    body: TransferRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/accounts/{id}/transfers';
+};
+
+export type TransferErrors = {
+    /**
+     * Invalid amount or IBAN
+     */
+    400: ProblemDetail;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+    /**
+     * Insufficient funds for the transfer
+     */
+    409: ProblemDetail;
+    /**
+     * Beneficiary account not found or same account
+     */
+    422: ProblemDetail;
+};
+
+export type TransferError = TransferErrors[keyof TransferErrors];
+
+export type TransferResponses = {
+    /**
+     * The account with its new balance
+     */
+    200: AccountResponse;
+};
+
+export type TransferResponse = TransferResponses[keyof TransferResponses];
 
 export type CreateData = {
     body?: never;

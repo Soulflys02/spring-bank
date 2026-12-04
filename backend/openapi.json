@@ -27,7 +27,7 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "The customer's accounts, oldest first"
           }
         },
         "tags" : [ "account-controller" ]
@@ -54,7 +54,17 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "The account"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
           }
         },
         "tags" : [ "account-controller" ]
@@ -112,6 +122,83 @@
               }
             },
             "description" : "Account not found"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/accounts/{id}/transfers" : {
+      "post" : {
+        "operationId" : "transfer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "The account with its new balance"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid amount or IBAN"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Insufficient funds for the transfer"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Beneficiary account not found or same account"
           }
         },
         "tags" : [ "account-controller" ]
@@ -225,6 +312,22 @@
           "type" : {
             "type" : "string",
             "format" : "uri"
+          }
+        }
+      },
+      "TransferRequest" : {
+        "required" : [ "amount", "toIban" ],
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "multipleOf" : 0.01,
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "toIban" : {
+            "minLength" : 1,
+            "type" : "string"
           }
         }
       }

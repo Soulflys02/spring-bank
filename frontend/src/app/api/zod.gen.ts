@@ -26,3 +26,8 @@ export const zProblemDetail = z.object({
     title: z.string().optional(),
     type: z.url().optional()
 });
+
+export const zTransferRequest = z.object({
+    amount: z.number().gt(0),
+    toIban: z.string().min(1)
+});

@@ -1,5 +1,8 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
+import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
+import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.Customer;
 import java.math.BigDecimal;
 import java.util.List;
@@ -48,5 +51,26 @@ public class AccountService {
         account.credit(amount);
         entryRepository.save(new Entry(account, amount));
         return AccountResponse.from(account);
+    }
+
+    @Transactional
+    public AccountResponse transfer(UUID id, String keycloakId, String toIban, BigDecimal amount) {
+        Account fromAccount = accountRepository
+                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .orElseThrow(() -> new AccountNotFoundException(id));
+        Account toAccount =
+                accountRepository.findByIban(toIban).orElseThrow(() -> new BeneficiaryNotFoundException(toIban));
+
+        if (fromAccount.getId().equals(toAccount.getId())) {
+            throw new SameAccountTransferException(id);
+        }
+
+        fromAccount.debit(amount);
+        toAccount.credit(amount);
+
+        entryRepository.save(new Entry(fromAccount, amount.negate()));
+        entryRepository.save(new Entry(toAccount, amount));
+
+        return AccountResponse.from(fromAccount);
     }
 }
