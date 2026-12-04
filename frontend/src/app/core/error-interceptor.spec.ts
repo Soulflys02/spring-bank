@@ -43,7 +43,7 @@ describe('errorInterceptor', () => {
         { status: 404, statusText: 'Not Found' },
       );
 
-    expect(snackBar.open).toHaveBeenCalledWith('Account not found.', 'Close', { duration: 5000 });
+    expect(snackBar.open).toHaveBeenCalledWith('Account not found.', 'Close');
   });
 
   it('should let the caller receive the error', () => {

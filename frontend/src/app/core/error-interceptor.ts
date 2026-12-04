@@ -14,7 +14,6 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         snackBar.open(
           response.error?.detail ?? 'An unexpected error occurred. Please try again later.',
           'Close',
-          { duration: 5000 },
         );
       }
       return throwError(() => response);
