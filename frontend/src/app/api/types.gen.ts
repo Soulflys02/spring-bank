@@ -23,14 +23,10 @@ export type DepositRequest = {
 export type ProblemDetail = {
     detail?: string;
     instance?: string;
-    properties?: {
-        [key: string]: {
-            [key: string]: unknown;
-        };
-    };
     status?: number;
     title?: string;
     type?: string;
+    [key: string]: unknown;
 };
 
 export type TransferRequest = {
@@ -38,11 +34,37 @@ export type TransferRequest = {
     toIban: string;
 };
 
+export type ValidationProblemDetail = {
+    detail?: string;
+    /**
+     * The message of each invalid field, by field name
+     */
+    errors?: {
+        [key: string]: string;
+    };
+    instance?: string;
+    status?: number;
+    title?: string;
+    type?: string;
+    [key: string]: unknown;
+};
+
 export type GetAccountsData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/api/v1/accounts';
+};
+
+export type GetAccountsErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
 };
 
 export type GetAccountsResponses = {
@@ -64,6 +86,14 @@ export type GetAccountData = {
 };
 
 export type GetAccountErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
     /**
      * Account not found
      */
@@ -94,7 +124,15 @@ export type DepositErrors = {
     /**
      * Invalid amount
      */
-    400: ProblemDetail;
+    400: ValidationProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
     /**
      * Account not found
      */
@@ -125,7 +163,15 @@ export type TransferErrors = {
     /**
      * Invalid amount or IBAN
      */
-    400: ProblemDetail;
+    400: ValidationProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
     /**
      * Account not found
      */
@@ -158,9 +204,26 @@ export type CreateData = {
     url: '/api/v1/customers';
 };
 
+export type CreateErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * The user is already a customer
+     */
+    409: ProblemDetail;
+};
+
+export type CreateError = CreateErrors[keyof CreateErrors];
+
 export type CreateResponses = {
     /**
-     * Created
+     * The new customer
      */
     201: CustomerResponse;
 };
@@ -174,9 +237,26 @@ export type MeData = {
     url: '/api/v1/customers/me';
 };
 
+export type MeErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * The user is not a customer yet
+     */
+    404: ProblemDetail;
+};
+
+export type MeError = MeErrors[keyof MeErrors];
+
 export type MeResponses = {
     /**
-     * OK
+     * The customer, with the profile updated from the token
      */
     200: CustomerResponse;
 };

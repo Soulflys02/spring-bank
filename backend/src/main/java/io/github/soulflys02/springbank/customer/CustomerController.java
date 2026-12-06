@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/customers")
-public class CustomerController {
+public class CustomerController implements CustomerControllerDocs {
     private final CustomerService customerService;
 
     public CustomerController(CustomerService customerService) {
