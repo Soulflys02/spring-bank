@@ -20,6 +20,7 @@ public class CustomerController implements CustomerControllerDocs {
         this.customerService = customerService;
     }
 
+    @Override
     @GetMapping("/me")
     public CustomerResponse me(@AuthenticationPrincipal Jwt jwt) {
         Customer customer = customerService.getCurrentCustomer(
@@ -30,6 +31,7 @@ public class CustomerController implements CustomerControllerDocs {
         return CustomerResponse.from(customer);
     }
 
+    @Override
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<CustomerResponse> create(@AuthenticationPrincipal Jwt jwt) {
