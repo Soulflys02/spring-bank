@@ -28,9 +28,16 @@
               }
             },
             "description" : "The customer's accounts, oldest first"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
           }
         },
-        "tags" : [ "account-controller" ]
+        "summary" : "List the customer's accounts",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/accounts/{id}" : {
@@ -56,6 +63,12 @@
             },
             "description" : "The account"
           },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
           "404" : {
             "content" : {
               "application/problem+json" : {
@@ -67,7 +80,8 @@
             "description" : "Account not found"
           }
         },
-        "tags" : [ "account-controller" ]
+        "summary" : "Get one of the customer's accounts",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/accounts/{id}/deposits" : {
@@ -107,11 +121,17 @@
             "content" : {
               "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
+                  "$ref" : "#/components/schemas/ValidationProblemDetail"
                 }
               }
             },
             "description" : "Invalid amount"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
           },
           "404" : {
             "content" : {
@@ -124,7 +144,8 @@
             "description" : "Account not found"
           }
         },
-        "tags" : [ "account-controller" ]
+        "summary" : "Deposit money into an account",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/accounts/{id}/transfers" : {
@@ -164,11 +185,17 @@
             "content" : {
               "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
+                  "$ref" : "#/components/schemas/ValidationProblemDetail"
                 }
               }
             },
             "description" : "Invalid amount or IBAN"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
           },
           "404" : {
             "content" : {
@@ -201,7 +228,8 @@
             "description" : "Beneficiary account not found or same account"
           }
         },
-        "tags" : [ "account-controller" ]
+        "summary" : "Transfer money to another account",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/customers" : {
@@ -216,10 +244,27 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "The new customer"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The user is already a customer"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Become a customer and open a first account",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/customers/me" : {
@@ -234,10 +279,27 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "The customer, with the profile updated from the token"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The user is not a customer yet"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Get the current customer",
+        "tags" : [ "Customers" ]
       }
     }
   },
@@ -296,12 +358,6 @@
             "type" : "string",
             "format" : "uri"
           },
-          "properties" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "object"
-            }
-          },
           "status" : {
             "type" : "integer",
             "format" : "int32"
@@ -313,7 +369,8 @@
             "type" : "string",
             "format" : "uri"
           }
-        }
+        },
+        "additionalProperties" : true
       },
       "TransferRequest" : {
         "required" : [ "amount", "toIban" ],
@@ -330,6 +387,38 @@
             "type" : "string"
           }
         }
+      },
+      "ValidationProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string",
+              "description" : "The message of each invalid field, by field name"
+            },
+            "description" : "The message of each invalid field, by field name"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "additionalProperties" : true
       }
     },
     "securitySchemes" : {

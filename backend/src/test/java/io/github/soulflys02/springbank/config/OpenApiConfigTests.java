@@ -34,4 +34,27 @@ public class OpenApiConfigTests {
                 .andExpect(jsonPath("$.components.securitySchemes.keycloak.flows.authorizationCode.authorizationUrl")
                         .value("http://localhost:8081/realms/spring-bank/protocol/openid-connect/auth"));
     }
+
+    @Test
+    void problemDetailAllowsExtraMembersAtTopLevel() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.schemas.ProblemDetail.properties.properties")
+                        .doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.ProblemDetail.additionalProperties")
+                        .value(true))
+                .andExpect(jsonPath("$.components.schemas.ValidationProblemDetail.properties.properties")
+                        .doesNotExist());
+    }
+
+    @Test
+    void badRequestsDocumentTheInvalidFields() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                                "$.paths['/api/v1/accounts/{id}/transfers'].post.responses['400'].content['application/problem+json'].schema['$ref']")
+                        .value("#/components/schemas/ValidationProblemDetail"))
+                .andExpect(jsonPath("$.components.schemas.ValidationProblemDetail.properties.errors")
+                        .exists());
+    }
 }

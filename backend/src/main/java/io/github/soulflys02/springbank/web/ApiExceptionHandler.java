@@ -75,9 +75,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                         error -> Objects.requireNonNullElse(error.getDefaultMessage(), "invalid value"),
                         (first, second) -> first));
 
-        ProblemDetail problem = ex.getBody();
-        problem.setProperty("errors", errors);
-
+        ValidationProblemDetail problem = new ValidationProblemDetail(ex.getBody(), errors);
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 }
