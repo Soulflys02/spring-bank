@@ -61,6 +61,7 @@ describe('DepositDialog', () => {
 
   it('summarizes the account', async () => {
     const content = await dialog.getContentText();
+    expect(content).toContain('Current account');
     expect(content).toContain('LU35 9990 0000 0000 0001');
     expect(content).toContain('€1,234.50');
   });

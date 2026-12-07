@@ -50,14 +50,16 @@ describe('AccountList', () => {
     });
   });
 
-  it('should show each account with its IBAN and balance', async () => {
+  it('should show each account with its name, IBAN and balance', async () => {
     const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
     expect(shownAccounts.length).toBe(2);
+    expect(shownAccounts[0].textContent).toContain('Current account');
     expect(shownAccounts[0].textContent).toContain('LU35 9990 0000 0000 0001');
     expect(shownAccounts[0].textContent).toContain('€1,234.50');
+    expect(shownAccounts[1].textContent).toContain('Savings account');
     expect(shownAccounts[1].textContent).toContain('LU08 9990 0000 0000 0002');
     expect(shownAccounts[1].textContent).toContain('€0.00');
   });

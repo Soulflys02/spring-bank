@@ -14,6 +14,10 @@
   @if (accountsResource.hasValue()) {
     <mat-card appearance="outlined">
       <table mat-table [dataSource]="accountsResource.value()" aria-labelledby="accounts-title">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let account">{{ account.name }}</td>
+        </ng-container>
         <ng-container matColumnDef="iban">
           <th mat-header-cell *matHeaderCellDef>IBAN</th>
           <td mat-cell *matCellDef="let account">{{ account.iban | iban }}</td>

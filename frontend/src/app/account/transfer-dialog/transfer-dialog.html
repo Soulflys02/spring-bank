@@ -1,14 +1,25 @@
 <form [formRoot]="transferForm">
   <h2 mat-dialog-title>New transfer</h2>
   <mat-dialog-content class="space-y-2">
-    <mat-form-field class="w-full">
+    <mat-form-field class="w-full" subscriptSizing="dynamic">
       <mat-label>From</mat-label>
       <mat-select [formField]="transferForm.fromAccountId">
+        <mat-select-trigger>{{ selectedAccount().name }}</mat-select-trigger>
         @for (account of accounts; track account.id) {
-          <mat-option [value]="account.id">{{ account.iban | iban }}</mat-option>
+          <mat-option [value]="account.id">
+            <div class="flex flex-col">
+              <span>{{ account.name }}</span>
+              <small class="text-on-surface-variant">{{ account.iban | iban }}</small>
+            </div>
+          </mat-option>
         }
       </mat-select>
-      <mat-hint>Balance: {{ selectedBalance() | currency: 'EUR' }}</mat-hint>
+      <mat-hint>
+        <div class="inline-flex flex-col">
+          <span>Balance: {{ selectedAccount().balance | currency: 'EUR' }}</span>
+          <span>{{ selectedAccount().iban | iban }}</span>
+        </div>
+      </mat-hint>
     </mat-form-field>
     <mat-form-field class="w-full" floatLabel="always">
       <mat-label>Beneficiary IBAN</mat-label>

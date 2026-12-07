@@ -25,7 +25,7 @@ export class AccountList {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   protected readonly accountsResource = this.accountApi.list();
-  protected readonly displayedColumns = ['iban', 'balance', 'actions'];
+  protected readonly displayedColumns = ['name', 'iban', 'balance', 'actions'];
 
   protected openDeposit(account: AccountResponse) {
     this.dialog
