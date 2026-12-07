@@ -5,7 +5,8 @@ import * as z from 'zod';
 export const zAccountResponse = z.object({
     balance: z.number(),
     iban: z.string(),
-    id: z.uuid()
+    id: z.uuid(),
+    name: z.string()
 });
 
 export const zCustomerResponse = z.object({
@@ -16,6 +17,10 @@ export const zCustomerResponse = z.object({
 
 export const zDepositRequest = z.object({
     amount: z.number().gt(0)
+});
+
+export const zOpenAccountRequest = z.object({
+    name: z.string().min(1).max(30)
 });
 
 export const zProblemDetail = z.object({

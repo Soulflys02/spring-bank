@@ -30,7 +30,7 @@ public class CustomerService {
         }
         Customer customer = new Customer(keycloakId, firstName, lastName, email);
         customerRepository.save(customer);
-        accountService.openAccount(customer);
+        accountService.openAccount(keycloakId, "Current account");
         return customer;
     }
 }

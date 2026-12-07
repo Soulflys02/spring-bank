@@ -21,8 +21,18 @@ describe('TransferDialog', () => {
   let submitButton: MatButtonHarness;
 
   const accounts: AccountResponse[] = [
-    { id: '0193a1b2-0000-7000-8000-000000000001', iban: 'LU359990000000000001', balance: 1234.5 },
-    { id: '0193a1b2-0000-7000-8000-000000000002', iban: 'LU089990000000000002', balance: 1000.0 },
+    {
+      id: '0193a1b2-0000-7000-8000-000000000001',
+      name: 'Current account',
+      iban: 'LU359990000000000001',
+      balance: 1234.5,
+    },
+    {
+      id: '0193a1b2-0000-7000-8000-000000000002',
+      name: 'Savings account',
+      iban: 'LU089990000000000002',
+      balance: 1000.0,
+    },
   ];
   const updatedAccount = { ...accounts[1], balance: 900 };
   const accountApiStub = {

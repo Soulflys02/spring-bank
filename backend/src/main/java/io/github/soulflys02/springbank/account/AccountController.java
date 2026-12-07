@@ -1,8 +1,14 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import io.github.soulflys02.springbank.account.dto.DepositRequest;
+import io.github.soulflys02.springbank.account.dto.OpenAccountRequest;
+import io.github.soulflys02.springbank.account.dto.TransferRequest;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,5 +51,14 @@ public class AccountController implements AccountControllerDocs {
     public AccountResponse transfer(
             @PathVariable UUID id, @Valid @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) {
         return accountService.transfer(id, jwt.getSubject(), request.toIban(), request.amount());
+    }
+
+    @Override
+    @PostMapping
+    public ResponseEntity<AccountResponse> openAccount(
+            @Valid @RequestBody OpenAccountRequest request, @AuthenticationPrincipal Jwt jwt) {
+        AccountResponse accountResponse = accountService.openAccount(jwt.getSubject(), request.name());
+        return ResponseEntity.created(URI.create("/api/v1/accounts/" + accountResponse.id()))
+                .body(accountResponse);
     }
 }

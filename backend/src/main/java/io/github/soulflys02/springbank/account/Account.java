@@ -23,14 +23,16 @@ public class Account {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Customer customer;
 
+    private String name;
     private String iban;
     private BigDecimal balance = BigDecimal.ZERO;
 
     @CreationTimestamp
     private Instant createdAt;
 
-    public Account(Customer customer, String iban) {
+    public Account(Customer customer, String name, String iban) {
         this.customer = customer;
+        this.name = name;
         this.iban = iban;
     }
 
@@ -38,6 +40,10 @@ public class Account {
 
     public UUID getId() {
         return id;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public String getIban() {

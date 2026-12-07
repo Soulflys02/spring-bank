@@ -1,14 +1,19 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import io.github.soulflys02.springbank.account.dto.DepositRequest;
+import io.github.soulflys02.springbank.account.dto.OpenAccountRequest;
+import io.github.soulflys02.springbank.account.dto.TransferRequest;
+import io.github.soulflys02.springbank.web.ValidationProblemDetail;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.github.soulflys02.springbank.web.ValidationProblemDetail;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /** OpenAPI documentation of {@link AccountController}, kept out of the controller. */
@@ -79,4 +84,22 @@ interface AccountControllerDocs {
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
     AccountResponse transfer(UUID id, TransferRequest request, Jwt jwt);
+
+    @Operation(summary = "Open a new account")
+    @ApiResponse(responseCode = "201", description = "The newly created account")
+    @ApiResponse(
+            responseCode = "400",
+            description = "Invalid account name",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "The user is not a customer yet",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<AccountResponse> openAccount(OpenAccountRequest request, Jwt jwt);
 }

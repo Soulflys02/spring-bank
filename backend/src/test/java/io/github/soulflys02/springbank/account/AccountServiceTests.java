@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
+import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
 import io.github.soulflys02.springbank.customer.Customer;
 import io.github.soulflys02.springbank.customer.CustomerRepository;
@@ -37,7 +38,7 @@ class AccountServiceTests {
     @Autowired
     private JdbcClient jdbcClient;
 
-    private Account adaAccount;
+    private AccountResponse adaAccount;
 
     @BeforeEach
     void setUp() {
@@ -49,44 +50,44 @@ class AccountServiceTests {
 
     @Test
     void storedBalanceIsTheSumOfTheEntries() {
-        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("100.50"));
-        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("30.25"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.50"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.25"));
 
-        assertThat(storedBalance(adaAccount.getId())).isEqualByComparingTo("130.75");
-        assertThat(sumOfEntries(adaAccount.getId())).isEqualByComparingTo(storedBalance(adaAccount.getId()));
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("130.75");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo(storedBalance(adaAccount.id()));
     }
 
     @Test
     void transferKeepsBothBalancesEqualToTheSumOfTheirEntries() {
-        Account bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        AccountResponse bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
 
-        accountService.transfer(adaAccount.getId(), ADA_KEYCLOAK_ID, bobAccount.getIban(), new BigDecimal("30.25"));
+        accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("30.25"));
 
-        assertThat(storedBalance(adaAccount.getId())).isEqualByComparingTo("69.75");
-        assertThat(sumOfEntries(adaAccount.getId())).isEqualByComparingTo(storedBalance(adaAccount.getId()));
-        assertThat(storedBalance(bobAccount.getId())).isEqualByComparingTo("30.25");
-        assertThat(sumOfEntries(bobAccount.getId())).isEqualByComparingTo(storedBalance(bobAccount.getId()));
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("69.75");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo(storedBalance(adaAccount.id()));
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("30.25");
+        assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo(storedBalance(bobAccount.id()));
     }
 
     @Test
     void refusedTransferCreatesNoEntry() {
-        Account bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.getId(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        AccountResponse bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
 
         assertThatThrownBy(() -> accountService.transfer(
-                        adaAccount.getId(), ADA_KEYCLOAK_ID, bobAccount.getIban(), new BigDecimal("100.01")))
+                        adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("100.01")))
                 .isInstanceOf(InsufficientFundsException.class);
 
         assertThat(entryRepository.count()).isEqualTo(1);
-        assertThat(storedBalance(adaAccount.getId())).isEqualByComparingTo("100.00");
-        assertThat(storedBalance(bobAccount.getId())).isEqualByComparingTo("0");
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("100.00");
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("0");
     }
 
-    private Account openAccountFor(String keycloakId, String firstName, String lastName) {
-        Customer customer = customerRepository.save(
+    private AccountResponse openAccountFor(String keycloakId, String firstName, String lastName) {
+        customerRepository.save(
                 new Customer(keycloakId, firstName, lastName, "%s.%s@spring-bank.test".formatted(firstName, lastName)));
-        return accountService.openAccount(customer);
+        return accountService.openAccount(keycloakId, "Current account");
     }
 
     private BigDecimal storedBalance(UUID accountId) {
