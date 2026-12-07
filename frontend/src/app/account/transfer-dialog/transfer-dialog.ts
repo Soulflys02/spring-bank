@@ -52,9 +52,7 @@ export class TransferDialog {
       },
     },
   });
-  protected readonly selectedBalance = computed(
-    () =>
-      this.accounts.find((account) => account.id === this.transferForm.fromAccountId().value())!
-        .balance,
+  protected readonly selectedAccount = computed(() =>
+    this.accounts.find((account) => account.id === this.transferForm.fromAccountId().value())!,
   );
 }

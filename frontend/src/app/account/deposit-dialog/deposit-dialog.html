@@ -3,6 +3,10 @@
   <mat-dialog-content>
     <dl class="mb-4 flex flex-col rounded-medium border border-outline-variant p-4">
       <div class="flex justify-between">
+        <dt>Name</dt>
+        <dd>{{ account.name }}</dd>
+      </div>
+      <div class="flex justify-between">
         <dt>IBAN</dt>
         <dd>{{ account.iban | iban }}</dd>
       </div>

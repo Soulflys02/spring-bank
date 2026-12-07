@@ -66,7 +66,7 @@ describe('TransferDialog', () => {
   });
 
   it('sends the transfer from the chosen account and closes with the updated account', async () => {
-    await from.clickOptions({ text: 'LU08 9990 0000 0000 0002' });
+    await from.clickOptions({ text: /LU08 9990 0000 0000 0002/ });
     await to.setValue('lu35 9990 0000 0000 0001');
     await amount.setValue('100');
     await submitButton.click();
@@ -92,5 +92,27 @@ describe('TransferDialog', () => {
     expect(await amountField.getTextErrors()).toEqual([
       'The amount exceeds the balance of this account.',
     ]);
+  });
+
+  it('shows the name and IBAN of each account in the list', async () => {
+    await from.open();
+    const options = await from.getOptions();
+
+    expect(await options[0].getText()).toContain('Current account');
+    expect(await options[0].getText()).toContain('LU35 9990 0000 0000 0001');
+    expect(await options[1].getText()).toContain('Savings account');
+    expect(await options[1].getText()).toContain('LU08 9990 0000 0000 0002');
+  });
+
+  it('shows the chosen account name in the field and its IBAN and balance below', async () => {
+    await from.clickOptions({ text: /Savings account/ });
+    const fromField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'From' }),
+    );
+
+    expect(await from.getValueText()).toBe('Savings account');
+    const [hint] = await fromField.getTextHints();
+    expect(hint).toContain('LU08 9990 0000 0000 0002');
+    expect(hint).toContain('Balance: €1,000.00');
   });
 });
