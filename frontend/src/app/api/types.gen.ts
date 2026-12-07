@@ -8,6 +8,7 @@ export type AccountResponse = {
     balance: number;
     iban: string;
     id: string;
+    name: string;
 };
 
 export type CustomerResponse = {
@@ -18,6 +19,10 @@ export type CustomerResponse = {
 
 export type DepositRequest = {
     amount: number;
+};
+
+export type OpenAccountRequest = {
+    name: string;
 };
 
 export type ProblemDetail = {
@@ -75,6 +80,43 @@ export type GetAccountsResponses = {
 };
 
 export type GetAccountsResponse = GetAccountsResponses[keyof GetAccountsResponses];
+
+export type OpenAccountData = {
+    body: OpenAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/accounts';
+};
+
+export type OpenAccountErrors = {
+    /**
+     * Invalid account name
+     */
+    400: ValidationProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * The user is not a customer yet
+     */
+    404: ProblemDetail;
+};
+
+export type OpenAccountError = OpenAccountErrors[keyof OpenAccountErrors];
+
+export type OpenAccountResponses = {
+    /**
+     * The newly created account
+     */
+    201: AccountResponse;
+};
+
+export type OpenAccountResponse = OpenAccountResponses[keyof OpenAccountResponses];
 
 export type GetAccountData = {
     body?: never;

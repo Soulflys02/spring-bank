@@ -38,6 +38,59 @@
         },
         "summary" : "List the customer's accounts",
         "tags" : [ "Accounts" ]
+      },
+      "post" : {
+        "operationId" : "openAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "The newly created account"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid account name"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The user is not a customer yet"
+          }
+        },
+        "summary" : "Open a new account",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/accounts/{id}" : {
@@ -306,7 +359,7 @@
   "components" : {
     "schemas" : {
       "AccountResponse" : {
-        "required" : [ "balance", "iban", "id" ],
+        "required" : [ "balance", "iban", "id", "name" ],
         "type" : "object",
         "properties" : {
           "balance" : {
@@ -318,6 +371,9 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
           }
         }
       },
@@ -345,6 +401,17 @@
             "minimum" : 0,
             "exclusiveMinimum" : true,
             "type" : "number"
+          }
+        }
+      },
+      "OpenAccountRequest" : {
+        "required" : [ "name" ],
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 30,
+            "minLength" : 1,
+            "type" : "string"
           }
         }
       },

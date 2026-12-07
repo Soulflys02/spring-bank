@@ -61,8 +61,10 @@ class CustomerControllerTests {
         assertThat(customerRepository.findByKeycloakId(KEYCLOAK_ID)).isPresent();
         assertThat(customerRepository.count()).isEqualTo(1);
         assertThat(accountRepository.count()).isEqualTo(1);
+
         Account account = accountRepository.findAll().getFirst();
         assertThat(account.getIban()).matches("LU\\d{2}999\\d{13}");
+        assertThat(account.getName()).isEqualTo("Current account");
     }
 
     @Test

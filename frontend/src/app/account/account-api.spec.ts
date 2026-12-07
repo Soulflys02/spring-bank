@@ -10,7 +10,12 @@ describe('AccountApi', () => {
   let httpTesting: HttpTestingController;
 
   const accounts: AccountResponse[] = [
-    { id: '0193a1b2-0000-7000-8000-000000000001', iban: 'LU359990000000000001', balance: 1234.5 },
+    {
+      id: '0193a1b2-0000-7000-8000-000000000001',
+      name: 'Current account',
+      iban: 'LU359990000000000001',
+      balance: 1234.5,
+    },
   ];
 
   beforeEach(() => {
