@@ -69,7 +69,7 @@ public class Account {
      * transaction, so that the balance always equals the sum of the account's entries.
      *
      * @param amount strictly positive, with at most two decimals (validated at the API boundary, not here)
-     * @throws IllegalArgumentException if the balance would become negative
+     * @throws InsufficientFundsException if the balance would become negative
      */
     public void debit(BigDecimal amount) {
         if (this.balance.subtract(amount).compareTo(BigDecimal.ZERO) < 0) {
