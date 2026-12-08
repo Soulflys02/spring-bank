@@ -70,4 +70,21 @@ describe('AccountApi', () => {
     expect(req.request.body).toEqual({ toIban: 'LU089990000000000002', amount: 100 });
     expect(await transferPromise).toEqual(updatedAccount);
   });
+
+  it('should open an account and return it', async () => {
+    const openedAccount: AccountResponse = {
+      id: '0193a1b2-0000-7000-8000-000000000003',
+      name: 'Savings account',
+      iban: 'LU629990000000000003',
+      balance: 0,
+    };
+    const openAccount$ = service.openAccount({ name: 'Savings account' });
+    const openAccountPromise = firstValueFrom(openAccount$);
+
+    const req = httpTesting.expectOne({ method: 'POST', url: '/api/v1/accounts' });
+    req.flush(openedAccount);
+
+    expect(req.request.body).toEqual({ name: 'Savings account' });
+    expect(await openAccountPromise).toEqual(openedAccount);
+  });
 });

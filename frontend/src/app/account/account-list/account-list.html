@@ -1,13 +1,18 @@
 <section class="flex justify-between">
   <h1 id="accounts-title">Your Accounts</h1>
   @if (accountsResource.hasValue()) {
-    <button
-      matButton="filled"
-      data-testid="new-transfer"
-      (click)="openTransfer(accountsResource.value())"
-    >
-      New transfer
-    </button>
+    <div class="flex justify-end gap-2">
+      <button matButton="outlined" data-testid="new-account" (click)="openNewAccount()">
+        New account
+      </button>
+      <button
+        matButton="filled"
+        data-testid="new-transfer"
+        (click)="openTransfer(accountsResource.value())"
+      >
+        New transfer
+      </button>
+    </div>
   }
 </section>
 <section class="grid gap-2" [attr.aria-busy]="accountsResource.isLoading()">
