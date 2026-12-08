@@ -1,8 +1,8 @@
 import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { form } from '@angular/forms/signals';
+import { FieldTree, form } from '@angular/forms/signals';
 import { AccountResponse } from '../../api';
-import { transferSchema } from './transfer-schema';
+import { TransferForm, transferSchema } from './transfer-schema';
 
 describe('transferSchema', () => {
   const accounts: AccountResponse[] = [
@@ -20,16 +20,20 @@ describe('transferSchema', () => {
     },
   ];
 
-  function transferFormWith(toIban: string, amount: number) {
-    return form(
-      signal({ fromAccountId: accounts[0].id, toIban, amount }),
+  let transferForm: FieldTree<TransferForm>;
+
+  beforeEach(() => {
+    transferForm = form(
+      signal({ fromAccountId: accounts[0].id, toIban: '', amount: NaN }),
       transferSchema(accounts),
       { injector: TestBed.inject(Injector) },
     );
-  }
+  });
 
   it('accepts an IBAN typed with spaces and an amount equal to the balance', () => {
-    expect(transferFormWith('lu08 9990 0000 0000 0002', 1234.5)().valid()).toBe(true);
+    transferForm.toIban().value.set('lu08 9990 0000 0000 0002');
+    transferForm.amount().value.set(1234.5);
+    expect(transferForm().valid()).toBe(true);
   });
 
   it.each([
@@ -76,7 +80,8 @@ describe('transferSchema', () => {
       error: 'The amount exceeds the balance of this account.',
     },
   ] as const)('rejects $mistake with a readable message', ({ toIban, amount, field, error }) => {
-    const transferForm = transferFormWith(toIban, amount);
+    transferForm.toIban().value.set(toIban);
+    transferForm.amount().value.set(amount);
 
     const messages = transferForm[field]()
       .errors()
