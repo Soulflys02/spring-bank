@@ -8,6 +8,7 @@ import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { MatDialog } from '@angular/material/dialog';
 import { TransferDialog } from '../transfer-dialog/transfer-dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { OpenAccountDialog } from '../open-account-dialog/open-account-dialog';
 
 describe('AccountList', () => {
   let loadAccounts: () => Promise<AccountResponse[]>;
@@ -168,5 +169,46 @@ describe('AccountList', () => {
     expect(shownAccounts[0].textContent).toContain('€1,134.50');
     expect(shownAccounts[1].textContent).toContain('€100.00');
     expect(snackBarStub.open).toHaveBeenCalledWith('Transfer sent.', 'Close');
+  });
+
+  it('should open the new account dialog when the user clicks the new account button', async () => {
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
+    await fixture.whenStable();
+
+    expect(dialogStub.open).toHaveBeenCalledWith(OpenAccountDialog, expect.anything());
+  });
+
+  it('should show the new account at the end of the list and confirm it', async () => {
+    const newAccount: AccountResponse = {
+      id: '0193a1b2-0000-7000-8000-000000000003',
+      name: 'Holidays',
+      iban: 'LU629990000000000003',
+      balance: 0,
+    };
+    dialogStub.open.mockReturnValue({ afterClosed: () => of(newAccount) });
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
+    await fixture.whenStable();
+
+    const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
+    expect(shownAccounts.length).toBe(3);
+    expect(shownAccounts[2].textContent).toContain('Holidays');
+    expect(snackBarStub.open).toHaveBeenCalledWith('Account opened.', 'Close');
+  });
+
+  it('should not change the list when the dialog closes without a new account', async () => {
+    const fixture = TestBed.createComponent(AccountList);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="account"]').length).toBe(2);
+    expect(snackBarStub.open).not.toHaveBeenCalled();
   });
 });

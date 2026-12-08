@@ -1,6 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AccountResponse, TransferRequest } from '../api';
+import { AccountResponse, OpenAccountRequest, TransferRequest } from '../api';
 
 @Service()
 export class AccountApi {
@@ -17,5 +17,9 @@ export class AccountApi {
 
   transfer(accountId: string, body: TransferRequest) {
     return this.http.post<AccountResponse>(`${this.baseUrl}/${accountId}/transfers`, body);
+  }
+
+  openAccount(body: OpenAccountRequest) {
+    return this.http.post<AccountResponse>(this.baseUrl, body);
   }
 }

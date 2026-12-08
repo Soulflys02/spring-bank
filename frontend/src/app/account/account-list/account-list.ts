@@ -12,6 +12,7 @@ import { DepositDialog } from '../deposit-dialog/deposit-dialog';
 import { AccountResponse } from '../../api';
 import { IbanPipe } from '../iban-pipe';
 import { TransferDialog } from '../transfer-dialog/transfer-dialog';
+import { OpenAccountDialog } from '../open-account-dialog/open-account-dialog';
 
 @Component({
   imports: [MatButton, MatCard, MatTableModule, CurrencyPipe, IbanPipe, EmptyState, Skeleton],
@@ -55,6 +56,18 @@ export class AccountList {
         if (updatedAccount) {
           this.accountsResource.reload();
           this.snackBar.open('Transfer sent.', 'Close');
+        }
+      });
+  }
+
+  protected openNewAccount() {
+    this.dialog
+      .open<OpenAccountDialog, undefined, AccountResponse>(OpenAccountDialog, { width: '440px' })
+      .afterClosed()
+      .subscribe((newAccount) => {
+        if (newAccount) {
+          this.accountsResource.update((accounts) => [...accounts!, newAccount]);
+          this.snackBar.open('Account opened.', 'Close');
         }
       });
   }
