@@ -1,6 +1,11 @@
 package io.github.soulflys02.springbank.account;
 
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface EntryRepository extends JpaRepository<Entry, UUID> {}
+public interface EntryRepository extends JpaRepository<Entry, UUID> {
+
+    Page<Entry> findAllByAccountIdOrderByCreatedAtDescIdDesc(UUID accountId, Pageable pageable);
+}

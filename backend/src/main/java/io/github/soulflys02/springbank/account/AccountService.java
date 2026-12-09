@@ -1,6 +1,7 @@
 package io.github.soulflys02.springbank.account;
 
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
@@ -10,6 +11,8 @@ import io.github.soulflys02.springbank.customer.CustomerRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +50,17 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
+    public Page<EntryResponse> getEntries(UUID accountId, String keycloakId, Pageable pageable) {
+        accountRepository
+                .findByIdAndCustomerKeycloakId(accountId, keycloakId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
+
+        return entryRepository
+                .findAllByAccountIdOrderByCreatedAtDescIdDesc(accountId, pageable)
+                .map(EntryResponse::from);
+    }
+
+    @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID id, String keycloakId) {
         return accountRepository
                 .findByIdAndCustomerKeycloakId(id, keycloakId)
@@ -60,7 +74,7 @@ public class AccountService {
                 .findByIdAndCustomerKeycloakId(id, keycloakId)
                 .orElseThrow(() -> new AccountNotFoundException(id));
         account.credit(amount);
-        entryRepository.save(new Entry(account, amount));
+        entryRepository.save(Entry.deposit(account, amount));
         return AccountResponse.from(account);
     }
 
@@ -79,8 +93,8 @@ public class AccountService {
         fromAccount.debit(amount);
         toAccount.credit(amount);
 
-        entryRepository.save(new Entry(fromAccount, amount.negate()));
-        entryRepository.save(new Entry(toAccount, amount));
+        entryRepository.save(Entry.transferOut(fromAccount, amount, toAccount.getIban()));
+        entryRepository.save(Entry.transferIn(toAccount, amount, fromAccount.getIban()));
 
         return AccountResponse.from(fromAccount);
     }
