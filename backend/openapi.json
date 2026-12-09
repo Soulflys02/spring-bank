@@ -201,6 +201,83 @@
         "tags" : [ "Accounts" ]
       }
     },
+    "/api/v1/accounts/{id}/entries" : {
+      "get" : {
+        "operationId" : "getEntries",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Page to return, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "description" : "Number of entries per page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelEntryResponse"
+                }
+              }
+            },
+            "description" : "One page of the account's entries, newest first"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid page or size"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
+          }
+        },
+        "summary" : "List the entries of one of the customer's accounts, one page at a time",
+        "tags" : [ "Accounts" ]
+      }
+    },
     "/api/v1/accounts/{id}/transfers" : {
       "post" : {
         "operationId" : "transfer",
@@ -404,6 +481,30 @@
           }
         }
       },
+      "EntryResponse" : {
+        "required" : [ "amount", "createdAt", "id", "type" ],
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "counterpartyIban" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "DEPOSIT", "TRANSFER" ]
+          }
+        }
+      },
       "OpenAccountRequest" : {
         "required" : [ "name" ],
         "type" : "object",
@@ -412,6 +513,43 @@
             "maxLength" : 30,
             "minLength" : 1,
             "type" : "string"
+          }
+        }
+      },
+      "PageMetadata" : {
+        "required" : [ "number", "size", "totalElements", "totalPages" ],
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "PagedModelEntryResponse" : {
+        "required" : [ "content", "page" ],
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
           }
         }
       },

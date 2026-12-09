@@ -17,11 +17,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -71,8 +71,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
-                        FieldError::getField,
+                        error -> error.getField(),
                         error -> Objects.requireNonNullElse(error.getDefaultMessage(), "invalid value"),
+                        (first, second) -> first));
+
+        ValidationProblemDetail problem = new ValidationProblemDetail(ex.getBody(), errors);
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        Map<String, String> errors = ex.getParameterValidationResults().stream()
+                .collect(Collectors.toMap(
+                        result -> Objects.requireNonNullElse(
+                                result.getMethodParameter().getParameterName(), "parameter"),
+                        result -> Objects.requireNonNullElse(
+                                result.getResolvableErrors().getFirst().getDefaultMessage(), "invalid value"),
                         (first, second) -> first));
 
         ValidationProblemDetail problem = new ValidationProblemDetail(ex.getBody(), errors);

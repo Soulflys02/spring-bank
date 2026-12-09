@@ -19,8 +19,28 @@ export const zDepositRequest = z.object({
     amount: z.number().gt(0)
 });
 
+export const zEntryResponse = z.object({
+    amount: z.number(),
+    counterpartyIban: z.string().optional(),
+    createdAt: z.iso.datetime(),
+    id: z.uuid(),
+    type: z.enum(['DEPOSIT', 'TRANSFER'])
+});
+
 export const zOpenAccountRequest = z.object({
     name: z.string().min(1).max(30)
+});
+
+export const zPageMetadata = z.object({
+    number: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    size: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    totalElements: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    totalPages: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export const zPagedModelEntryResponse = z.object({
+    content: z.array(zEntryResponse),
+    page: zPageMetadata
 });
 
 export const zProblemDetail = z.object({

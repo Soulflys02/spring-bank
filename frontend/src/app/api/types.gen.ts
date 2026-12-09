@@ -21,8 +21,28 @@ export type DepositRequest = {
     amount: number;
 };
 
+export type EntryResponse = {
+    amount: number;
+    counterpartyIban?: string;
+    createdAt: string;
+    id: string;
+    type: 'DEPOSIT' | 'TRANSFER';
+};
+
 export type OpenAccountRequest = {
     name: string;
+};
+
+export type PageMetadata = {
+    number: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+};
+
+export type PagedModelEntryResponse = {
+    content: Array<EntryResponse>;
+    page: PageMetadata;
 };
 
 export type ProblemDetail = {
@@ -191,6 +211,54 @@ export type DepositResponses = {
 };
 
 export type DepositResponse = DepositResponses[keyof DepositResponses];
+
+export type GetEntriesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Page to return, starting at 0
+         */
+        page?: number;
+        /**
+         * Number of entries per page
+         */
+        size?: number;
+    };
+    url: '/api/v1/accounts/{id}/entries';
+};
+
+export type GetEntriesErrors = {
+    /**
+     * Invalid page or size
+     */
+    400: ValidationProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+};
+
+export type GetEntriesError = GetEntriesErrors[keyof GetEntriesErrors];
+
+export type GetEntriesResponses = {
+    /**
+     * One page of the account's entries, newest first
+     */
+    200: PagedModelEntryResponse;
+};
+
+export type GetEntriesResponse = GetEntriesResponses[keyof GetEntriesResponses];
 
 export type TransferData = {
     body: TransferRequest;

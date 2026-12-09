@@ -2,12 +2,14 @@ package io.github.soulflys02.springbank.account;
 
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.dto.DepositRequest;
+import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.dto.OpenAccountRequest;
 import io.github.soulflys02.springbank.account.dto.TransferRequest;
-import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -42,23 +45,33 @@ public class AccountController implements AccountControllerDocs {
     @Override
     @PostMapping("/{id}/deposits")
     public AccountResponse deposit(
-            @PathVariable UUID id, @Valid @RequestBody DepositRequest request, @AuthenticationPrincipal Jwt jwt) {
+            @PathVariable UUID id, @RequestBody DepositRequest request, @AuthenticationPrincipal Jwt jwt) {
         return accountService.deposit(id, jwt.getSubject(), request.amount());
     }
 
     @Override
     @PostMapping("/{id}/transfers")
     public AccountResponse transfer(
-            @PathVariable UUID id, @Valid @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) {
+            @PathVariable UUID id, @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) {
         return accountService.transfer(id, jwt.getSubject(), request.toIban(), request.amount());
     }
 
     @Override
     @PostMapping
     public ResponseEntity<AccountResponse> openAccount(
-            @Valid @RequestBody OpenAccountRequest request, @AuthenticationPrincipal Jwt jwt) {
+            @RequestBody OpenAccountRequest request, @AuthenticationPrincipal Jwt jwt) {
         AccountResponse accountResponse = accountService.openAccount(jwt.getSubject(), request.name());
         return ResponseEntity.created(URI.create("/api/v1/accounts/" + accountResponse.id()))
                 .body(accountResponse);
+    }
+
+    @Override
+    @GetMapping("/{id}/entries")
+    public PagedModel<EntryResponse> getEntries(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal Jwt jwt) {
+        return new PagedModel<>(accountService.getEntries(id, jwt.getSubject(), PageRequest.of(page, size)));
     }
 }
