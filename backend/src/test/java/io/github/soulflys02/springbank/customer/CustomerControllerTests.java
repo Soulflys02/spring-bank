@@ -11,10 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.Account;
 import io.github.soulflys02.springbank.account.AccountRepository;
-import io.github.soulflys02.springbank.account.EntryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestData.class})
 class CustomerControllerTests {
     private static final String KEYCLOAK_ID = "3f1c2a9e-5b7d-4c8e-9a10-2b3c4d5e6f70";
 
@@ -40,13 +40,11 @@ class CustomerControllerTests {
     private AccountRepository accountRepository;
 
     @Autowired
-    private EntryRepository entryRepository;
+    private TestData testData;
 
     @BeforeEach
     void emptyTables() {
-        entryRepository.deleteAll();
-        accountRepository.deleteAll();
-        customerRepository.deleteAll();
+        testData.emptyTables();
     }
 
     @Test

@@ -1,13 +1,14 @@
 package io.github.soulflys02.springbank.account;
 
+import static io.github.soulflys02.springbank.TestData.ADA_KEYCLOAK_ID;
+import static io.github.soulflys02.springbank.TestData.BOB_KEYCLOAK_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
-import io.github.soulflys02.springbank.customer.Customer;
-import io.github.soulflys02.springbank.customer.CustomerRepository;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,11 +19,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestData.class})
 class AccountServiceTests {
-    private static final String ADA_KEYCLOAK_ID = "ada-keycloak-id";
-    private static final String BOB_KEYCLOAK_ID = "bob-keycloak-id";
-
     @Autowired
     private AccountService accountService;
 
@@ -33,7 +31,7 @@ class AccountServiceTests {
     private EntryRepository entryRepository;
 
     @Autowired
-    private CustomerRepository customerRepository;
+    private TestData testData;
 
     @Autowired
     private JdbcClient jdbcClient;
@@ -42,10 +40,8 @@ class AccountServiceTests {
 
     @BeforeEach
     void setUp() {
-        entryRepository.deleteAll();
-        accountRepository.deleteAll();
-        customerRepository.deleteAll();
-        adaAccount = openAccountFor(ADA_KEYCLOAK_ID, "Ada", "Lovelace");
+        testData.emptyTables();
+        adaAccount = testData.openAccountFor(ADA_KEYCLOAK_ID, "Ada", "Lovelace");
     }
 
     @Test
@@ -59,7 +55,7 @@ class AccountServiceTests {
 
     @Test
     void transferKeepsBothBalancesEqualToTheSumOfTheirEntries() {
-        AccountResponse bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
         accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
 
         accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("30.25"));
@@ -72,7 +68,7 @@ class AccountServiceTests {
 
     @Test
     void refusedTransferCreatesNoEntry() {
-        AccountResponse bobAccount = openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
         accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
 
         assertThatThrownBy(() -> accountService.transfer(
@@ -82,12 +78,6 @@ class AccountServiceTests {
         assertThat(entryRepository.count()).isEqualTo(1);
         assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("100.00");
         assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("0");
-    }
-
-    private AccountResponse openAccountFor(String keycloakId, String firstName, String lastName) {
-        customerRepository.save(
-                new Customer(keycloakId, firstName, lastName, "%s.%s@spring-bank.test".formatted(firstName, lastName)));
-        return accountService.openAccount(keycloakId, "Current account");
     }
 
     private BigDecimal storedBalance(UUID accountId) {
