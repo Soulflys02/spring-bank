@@ -18,7 +18,9 @@
       <table mat-table [dataSource]="accountsResource.value()" aria-labelledby="accounts-title">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Name</th>
-          <td mat-cell *matCellDef="let account">{{ account.name }}</td>
+          <td mat-cell *matCellDef="let account">
+            <a class="account-link" [routerLink]="['/accounts', account.id]">{{ account.name }}</a>
+          </td>
         </ng-container>
         <ng-container matColumnDef="iban">
           <th mat-header-cell *matHeaderCellDef>IBAN</th>
@@ -35,7 +37,12 @@
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let account; columns: displayedColumns" data-testid="account"></tr>
+        <tr
+          mat-row
+          *matRowDef="let account; columns: displayedColumns"
+          class="account-row"
+          data-testid="account"
+        ></tr>
       </table>
     </mat-card>
   } @else if (accountsResource.isLoading()) {

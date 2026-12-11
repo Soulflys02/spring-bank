@@ -1,6 +1,11 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AccountResponse, OpenAccountRequest, TransferRequest } from '../api';
+import {
+  AccountResponse,
+  OpenAccountRequest,
+  PagedModelEntryResponse,
+  TransferRequest,
+} from '../api';
 
 @Service()
 export class AccountApi {
@@ -9,6 +14,17 @@ export class AccountApi {
 
   list() {
     return httpResource<AccountResponse[]>(() => this.baseUrl);
+  }
+
+  get(accountId: () => string) {
+    return httpResource<AccountResponse>(() => `${this.baseUrl}/${accountId()}`);
+  }
+
+  getEntries(accountId: () => string, page: () => number, size: () => number) {
+    return httpResource<PagedModelEntryResponse>(() => ({
+      url: `${this.baseUrl}/${accountId()}/entries`,
+      params: { page: page(), size: size() },
+    }));
   }
 
   deposit(accountId: string, body: { amount: number }) {

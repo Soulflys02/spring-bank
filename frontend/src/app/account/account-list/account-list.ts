@@ -13,6 +13,7 @@ import { AccountResponse } from '../../api';
 import { IbanPipe } from '../iban-pipe';
 import { TransferButton } from '../transfer-button/transfer-button';
 import { OpenAccountDialog } from '../open-account-dialog/open-account-dialog';
+import { RouterLink } from '@angular/router';
 
 @Component({
   imports: [
@@ -25,11 +26,12 @@ import { OpenAccountDialog } from '../open-account-dialog/open-account-dialog';
     Skeleton,
     DepositButton,
     TransferButton,
+    RouterLink,
   ],
   selector: 'app-account-list',
   styleUrl: './account-list.scss',
   templateUrl: './account-list.html',
-  host: { class: 'mx-auto grid max-w-3xl gap-6 p-6' },
+  host: { class: 'grid gap-6' },
 })
 export class AccountList {
   private readonly accountApi = inject(AccountApi);

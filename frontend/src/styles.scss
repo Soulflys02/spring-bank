@@ -61,12 +61,10 @@ body {
 }
 
 $heading-typescale: (
-  h1: display-small,
-  h2: headline-large,
-  h3: headline-medium,
-  h4: headline-small,
-  h5: title-large,
-  h6: title-medium,
+  h1: headline-medium,
+  h2: title-large,
+  h3: title-medium,
+  h4: title-small,
 );
 
 @each $heading, $typescale in $heading-typescale {
