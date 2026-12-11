@@ -11,3 +11,38 @@ td.mat-column-balance {
 td.mat-column-iban {
   font-variant-numeric: tabular-nums;
 }
+
+.account-row {
+  position: relative;
+
+  &:has(.account-link:hover) {
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  }
+}
+
+.account-link {
+  color: inherit;
+  text-decoration: none;
+
+  // Stretches the click area of the link over the whole row.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+// The host element, not its inner button: component styles don't reach into DepositButton.
+.mat-column-actions app-deposit-button {
+  position: relative;
+  z-index: 1;
+}

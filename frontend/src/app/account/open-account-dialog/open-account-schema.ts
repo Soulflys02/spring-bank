@@ -7,11 +7,7 @@ export const openAccountSchema = schema<OpenAccountRequest>((path) => {
   validateStandardSchema(
     path,
     zOpenAccountRequest.extend({
-      name: z
-        .string()
-        .trim()
-        .min(1, 'Enter a name.')
-        .max(30, 'Use at most 30 characters.'),
+      name: z.string().trim().min(1, 'Enter a name.').max(30, 'Use at most 30 characters.'),
     }),
   );
 });

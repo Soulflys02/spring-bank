@@ -1,7 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountResponse } from '../api';
+import { AccountResponse, PagedModelEntryResponse } from '../api';
 import { AccountApi } from './account-api';
 import { firstValueFrom } from 'rxjs';
 
@@ -17,6 +17,25 @@ describe('AccountApi', () => {
       balance: 1234.5,
     },
   ];
+
+  const entries: PagedModelEntryResponse = {
+    content: [
+      {
+        id: '0193a1b2-0000-7000-8000-000000000012',
+        type: 'TRANSFER',
+        amount: -50,
+        counterpartyIban: 'LU089990000000000002',
+        createdAt: '2026-12-02T12:00:00Z',
+      },
+      {
+        id: '0193a1b2-0000-7000-8000-000000000011',
+        type: 'DEPOSIT',
+        amount: 100,
+        createdAt: '2026-12-01T12:00:00Z',
+      },
+    ],
+    page: { size: 10, number: 1, totalElements: 12, totalPages: 2 },
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -86,5 +105,59 @@ describe('AccountApi', () => {
 
     expect(req.request.body).toEqual({ name: 'Savings account' });
     expect(await openAccountPromise).toEqual(openedAccount);
+  });
+
+  it('should get the account with the given id', async () => {
+    const accountResource = TestBed.runInInjectionContext(() => service.get(() => accounts[0].id));
+    TestBed.tick();
+
+    httpTesting
+      .expectOne({ method: 'GET', url: `/api/v1/accounts/${accounts[0].id}` })
+      .flush(accounts[0]);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(accountResource.value()).toEqual(accounts[0]);
+  });
+
+  it('should load the requested page of entries of the account', async () => {
+    const entriesResource = TestBed.runInInjectionContext(() =>
+      service.getEntries(
+        () => accounts[0].id,
+        () => 1,
+        () => 10,
+      ),
+    );
+    TestBed.tick();
+
+    httpTesting
+      .expectOne({
+        method: 'GET',
+        url: `/api/v1/accounts/${accounts[0].id}/entries?page=1&size=10`,
+      })
+      .flush(entries);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(entriesResource.value()).toEqual(entries);
+  });
+
+  it('should load the new page of entries when the page changes', async () => {
+    const page = signal(0);
+    TestBed.runInInjectionContext(() =>
+      service.getEntries(
+        () => accounts[0].id,
+        page,
+        () => 10,
+      ),
+    );
+    TestBed.tick();
+    httpTesting
+      .expectOne(`/api/v1/accounts/${accounts[0].id}/entries?page=0&size=10`)
+      .flush(entries);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    page.set(1);
+    TestBed.tick();
+
+    httpTesting.expectOne(`/api/v1/accounts/${accounts[0].id}/entries?page=1&size=10`);
   });
 });

@@ -7,12 +7,6 @@ export const routes: Routes = [
     path: '',
     component: CustomerLayout,
     canActivate: [customerGuard],
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./account/account-list/account-list').then((m) => m.AccountList),
-      },
-    ],
+    loadChildren: () => import('./account/account.routes'),
   },
 ];

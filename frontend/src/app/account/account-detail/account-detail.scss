@@ -1,0 +1,9 @@
+@use '@angular/material' as mat;
+
+.balance-card {
+  @include mat.card-overrides(
+    (
+      filled-container-color: var(--mat-sys-primary),
+    )
+  );
+}

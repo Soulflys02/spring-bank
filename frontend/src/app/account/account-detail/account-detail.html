@@ -1,0 +1,60 @@
+<header class="flex flex-col gap-4" [attr.aria-busy]="accountResource.isLoading()">
+  <a matButton routerLink="/" class="-ml-3 self-start">
+    <mat-icon fontIcon="chevron_left" />
+    Your accounts
+  </a>
+  @if (accountResource.hasValue()) {
+    @let account = accountResource.value();
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1>{{ account.name }}</h1>
+      <div class="flex gap-2">
+        <app-deposit-button [account]="account" (deposited)="accountResource.set($event)" />
+        <app-transfer-button [accounts]="[account]" (transferred)="accountResource.set($event)" />
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-4">
+      <mat-card appearance="filled" class="balance-card grow-2 basis-80 text-on-primary">
+        <dl class="flex grow flex-col justify-between gap-4 p-4">
+          <dt>Balance</dt>
+          <dd class="text-display-small tabular-nums">
+            {{ account.balance | currency: 'EUR' }}
+          </dd>
+        </dl>
+      </mat-card>
+      <mat-card appearance="outlined" class="grow basis-60">
+        <mat-card-content>
+          <dl class="flex flex-col gap-4">
+            <dt>IBAN</dt>
+            <dd class="text-body-large tabular-nums">{{ account.iban | iban }}</dd>
+          </dl>
+        </mat-card-content>
+        <mat-card-actions class="mt-auto">
+          <button matButton data-testid="copy-iban" (click)="copyIban(account.iban)">
+            <mat-icon fontIcon="content_copy" />
+            Copy IBAN
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  } @else if (accountResource.isLoading()) {
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <app-skeleton class="h-9 w-56" />
+      <app-skeleton class="h-10 w-60" />
+    </div>
+    <div class="flex flex-wrap gap-4">
+      <app-skeleton class="h-36 grow-2 basis-80" />
+      <app-skeleton class="h-36 grow basis-60" />
+    </div>
+  } @else if (accountResource.error()) {
+    <app-empty-state
+      variant="error"
+      icon="error"
+      heading="Your account could not be loaded."
+      description="Check your connection and try again."
+    >
+      <button matButton="outlined" data-testid="retry" (click)="accountResource.reload()">
+        Retry
+      </button>
+    </app-empty-state>
+  }
+</header>
