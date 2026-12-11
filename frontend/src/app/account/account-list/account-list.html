@@ -5,13 +5,10 @@
       <button matButton="outlined" data-testid="new-account" (click)="openNewAccount()">
         New account
       </button>
-      <button
-        matButton="filled"
-        data-testid="new-transfer"
-        (click)="openTransfer(accountsResource.value())"
-      >
-        New transfer
-      </button>
+      <app-transfer-button
+        [accounts]="accountsResource.value()"
+        (transferred)="accountsResource.reload()"
+      />
     </div>
   }
 </section>
@@ -34,9 +31,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef><span class="sr-only">Actions</span></th>
           <td mat-cell *matCellDef="let account">
-            <button matButton="outlined" data-testid="deposit" (click)="openDeposit(account)">
-              Deposit
-            </button>
+            <app-deposit-button [account]="account" (deposited)="replaceAccount($event)" />
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
