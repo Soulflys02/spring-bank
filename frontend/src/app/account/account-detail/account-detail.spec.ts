@@ -5,12 +5,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AccountResponse } from '../../api';
+import { AccountResponse, PagedModelEntryResponse } from '../../api';
 import { AccountApi } from '../account-api';
 import { AccountDetail } from './account-detail';
 
 describe('AccountDetail', () => {
   let loadAccount: (accountId: string) => Promise<AccountResponse>;
+  let loadEntries: () => Promise<PagedModelEntryResponse>;
 
   const account: AccountResponse = {
     id: '0193a1b2-0000-7000-8000-000000000001',
@@ -29,6 +30,12 @@ describe('AccountDetail', () => {
   beforeEach(() => {
     loadAccount = (accountId) =>
       accountId === account.id ? Promise.resolve(account) : Promise.reject(new Error('Not Found'));
+    loadEntries = vi.fn(() =>
+      Promise.resolve({
+        content: [],
+        page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+      }),
+    );
     snackBarStub.open.mockReset();
     dialogStub.open.mockReset();
     TestBed.configureTestingModule({
@@ -38,6 +45,8 @@ describe('AccountDetail', () => {
           useValue: {
             get: (accountId: () => string) =>
               resource({ params: accountId, loader: ({ params }) => loadAccount(params) }),
+            getEntries: (id: () => string) =>
+              resource({ params: () => ({ accountId: id() }), loader: () => loadEntries() }),
           },
         },
         { provide: MatSnackBar, useValue: snackBarStub },
@@ -101,7 +110,7 @@ describe('AccountDetail', () => {
     expect(snackBarStub.open).toHaveBeenCalledWith('IBAN copied.', 'Close');
   });
 
-  it('should show the new balance after a deposit', async () => {
+  it('should show the new balance and load the operations again after a deposit', async () => {
     dialogStub.open.mockReturnValue({ afterClosed: () => of({ ...account, balance: 1334.5 }) });
     const fixture = createAccountDetail();
     await fixture.whenStable();
@@ -110,9 +119,10 @@ describe('AccountDetail', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('€1,334.50');
+    expect(loadEntries).toHaveBeenCalledTimes(2);
   });
 
-  it('should show the new balance after a transfer from this account', async () => {
+  it('should show the new balance and load the operations again after a transfer', async () => {
     dialogStub.open.mockReturnValue({ afterClosed: () => of({ ...account, balance: 1184.5 }) });
     const fixture = createAccountDetail();
     await fixture.whenStable();
@@ -122,6 +132,7 @@ describe('AccountDetail', () => {
 
     expect(dialogStub.open.mock.calls[0][1].data).toEqual([account]);
     expect(fixture.nativeElement.textContent).toContain('€1,184.50');
+    expect(loadEntries).toHaveBeenCalledTimes(2);
   });
 
   it('should link back to the accounts, even before the account arrives', () => {

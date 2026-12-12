@@ -19,6 +19,7 @@
   --color-on-error: var(--mat-sys-on-error);
   --color-error-container: var(--mat-sys-error-container);
   --color-on-error-container: var(--mat-sys-on-error-container);
+  --color-success: #1b6b3a;
   --color-surface: var(--mat-sys-surface);
   --color-on-surface: var(--mat-sys-on-surface);
   --color-surface-variant: var(--mat-sys-surface-variant);

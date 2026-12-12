@@ -1,0 +1,121 @@
+<h2 id="entries-title">Account's operations</h2>
+@if (entriesResource.error()) {
+  <app-empty-state
+    variant="error"
+    icon="error"
+    heading="Your account's operations could not be loaded."
+    description="Check your connection and try again."
+  >
+    <button matButton="outlined" data-testid="retry" (click)="entriesResource.reload()">
+      Retry
+    </button>
+  </app-empty-state>
+} @else if (entriesResource.hasValue() && entriesResource.value().content.length === 0) {
+  <app-empty-state
+    icon="info"
+    heading="No operations yet."
+    description="Your account has no operations yet. Make a deposit or transfer to get started."
+  />
+} @else {
+  <mat-card appearance="outlined">
+    <div class="overflow-x-auto">
+      <table mat-table aria-labelledby="entries-title" class="w-max" [dataSource]="rows()">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>Date</th>
+          <td mat-cell *matCellDef="let entry">
+            @if (entriesResource.isLoading()) {
+              <div class="flex flex-col gap-1">
+                <app-skeleton class="h-4 w-24" />
+                <app-skeleton class="h-3 w-14" />
+              </div>
+            } @else {
+              <div class="flex flex-col">
+                {{ entry.createdAt | date: 'mediumDate' }}
+                <small class="text-on-surface-variant">{{
+                  entry.createdAt | date: 'shortTime'
+                }}</small>
+              </div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="description">
+          <th mat-header-cell *matHeaderCellDef>Description</th>
+          <td mat-cell *matCellDef="let entry">
+            @if (entriesResource.isLoading()) {
+              <div class="flex items-center gap-4">
+                <app-skeleton class="size-9 shrink-0 rounded-full!" />
+                <div class="flex flex-col gap-1">
+                  <app-skeleton class="h-4 w-32" />
+                  <app-skeleton class="h-3 w-44" />
+                </div>
+              </div>
+            } @else {
+              <div class="flex items-center gap-4">
+                <span
+                  class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant"
+                >
+                  <mat-icon
+                    [fontIcon]="
+                      entry.type === 'DEPOSIT'
+                        ? 'add'
+                        : entry.amount < 0
+                          ? 'north_east'
+                          : 'south_west'
+                    "
+                  />
+                </span>
+                @switch (entry.type) {
+                  @case ('DEPOSIT') {
+                    <span>Deposit</span>
+                  }
+                  @case ('TRANSFER') {
+                    @if (entry.amount < 0) {
+                      <div class="flex flex-col">
+                        <span>Transfer sent</span>
+                        <small class="text-on-surface-variant"
+                          >To {{ entry.counterpartyIban | iban }}</small
+                        >
+                      </div>
+                    } @else {
+                      <div class="flex flex-col">
+                        <span>Transfer received</span>
+                        <small class="text-on-surface-variant"
+                          >From {{ entry.counterpartyIban | iban }}</small
+                        >
+                      </div>
+                    }
+                  }
+                }
+              </div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef>Amount</th>
+          <td mat-cell *matCellDef="let entry">
+            @if (entriesResource.isLoading()) {
+              <app-skeleton class="ml-auto h-4 w-20" />
+            } @else {
+              <span [class.text-success]="entry.amount > 0">
+                {{ entry.amount > 0 ? '+' : '' }}{{ entry.amount | currency: 'EUR' }}
+              </span>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns" data-testid="entry"></tr>
+      </table>
+    </div>
+    @if (totalElements(); as total) {
+      <mat-paginator
+        class="border-t border-outline-variant"
+        [length]="total"
+        [pageIndex]="page()"
+        [pageSize]="size()"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        aria-label="Select page"
+        (page)="handlePageEvent($event)"
+      />
+    }
+  </mat-card>
+}

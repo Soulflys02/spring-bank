@@ -40,6 +40,11 @@ html {
       row-item-outline-color: var(--mat-sys-outline-variant),
     )
   );
+  @include mat.paginator-overrides(
+    (
+      container-background-color: transparent,
+    )
+  );
 }
 
 body {
@@ -60,16 +65,35 @@ body {
   height: 100%;
 }
 
-$heading-typescale: (
-  h1: headline-medium,
-  h2: title-large,
-  h3: title-medium,
-  h4: title-small,
-);
+@layer base {
+  h1 {
+    font: var(--mat-sys-headline-medium);
+    letter-spacing: var(--mat-sys-headline-medium-tracking);
+  }
 
-@each $heading, $typescale in $heading-typescale {
-  #{$heading} {
-    font: var(--mat-sys-#{$typescale});
-    letter-spacing: var(--mat-sys-#{$typescale}-tracking);
+  h2 {
+    font: var(--mat-sys-title-large);
+    letter-spacing: var(--mat-sys-title-large-tracking);
+  }
+
+  h3 {
+    font: var(--mat-sys-title-medium);
+    letter-spacing: var(--mat-sys-title-medium-tracking);
+  }
+
+  h4 {
+    font: var(--mat-sys-title-small);
+    letter-spacing: var(--mat-sys-title-small-tracking);
+  }
+
+  small {
+    font: var(--mat-sys-body-small);
+    letter-spacing: var(--mat-sys-body-small-tracking);
+  }
+
+  mat-paginator {
+    @media (width < 40rem) {
+      padding-block: 8px;
+    }
   }
 }
