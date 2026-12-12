@@ -10,7 +10,13 @@ import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +84,88 @@ class AccountServiceTests {
         assertThat(entryRepository.count()).isEqualTo(1);
         assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("100.00");
         assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void concurrentTransfersNeverOverdrawTheAccount() throws InterruptedException {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        Runnable adaSends20ToBob = () ->
+                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"));
+
+        List<Throwable> failures = runAtTheSameTime(Collections.nCopies(10, adaSends20ToBob));
+
+        assertThat(failures).hasSize(5).hasOnlyElementsOfType(InsufficientFundsException.class);
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("0");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("0");
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("100");
+        assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void concurrentDepositsAndIncomingTransfersLoseNoCredit() throws InterruptedException {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        Runnable adaSends20ToBob = () ->
+                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"));
+        Runnable bobDeposits10 = () -> accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("10.00"));
+
+        List<Throwable> failures = runAtTheSameTime(List.of(
+                adaSends20ToBob, bobDeposits10,
+                adaSends20ToBob, bobDeposits10,
+                adaSends20ToBob, bobDeposits10,
+                adaSends20ToBob, bobDeposits10,
+                adaSends20ToBob, bobDeposits10));
+
+        assertThat(failures).isEmpty();
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("0");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("0");
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("150");
+        assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("150");
+    }
+
+    @Test
+    void crossedTransfersDoNotDeadlock() throws InterruptedException {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("100.00"));
+        Runnable adaSends10ToBob = () ->
+                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("10.00"));
+        Runnable bobSends5ToAda = () ->
+                accountService.transfer(bobAccount.id(), BOB_KEYCLOAK_ID, adaAccount.iban(), new BigDecimal("5.00"));
+
+        List<Throwable> failures = runAtTheSameTime(List.of(
+                adaSends10ToBob, bobSends5ToAda,
+                adaSends10ToBob, bobSends5ToAda,
+                adaSends10ToBob, bobSends5ToAda,
+                adaSends10ToBob, bobSends5ToAda,
+                adaSends10ToBob, bobSends5ToAda));
+
+        assertThat(failures).isEmpty();
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("75");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("75");
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("125");
+        assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("125");
+    }
+
+    /** Starts every task at the same moment, waits for all of them, and returns the exceptions they threw. */
+    private List<Throwable> runAtTheSameTime(List<Runnable> tasks) throws InterruptedException {
+        CountDownLatch start = new CountDownLatch(1);
+        List<Throwable> failures = new CopyOnWriteArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(tasks.size())) {
+            for (Runnable task : tasks) {
+                executor.submit(() -> {
+                    try {
+                        start.await();
+                        task.run();
+                    } catch (Exception e) {
+                        failures.add(e);
+                    }
+                });
+            }
+            start.countDown();
+        } // close() waits for every task to finish
+        return failures;
     }
 
     private BigDecimal storedBalance(UUID accountId) {
