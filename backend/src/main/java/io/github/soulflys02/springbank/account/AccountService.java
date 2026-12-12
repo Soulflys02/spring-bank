@@ -51,9 +51,9 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public Page<EntryResponse> getEntries(UUID accountId, String keycloakId, Pageable pageable) {
-        accountRepository
-                .findByIdAndCustomerKeycloakId(accountId, keycloakId)
-                .orElseThrow(() -> new AccountNotFoundException(accountId));
+        if (!accountRepository.existsByIdAndCustomerKeycloakId(accountId, keycloakId)) {
+            throw new AccountNotFoundException(accountId);
+        }
 
         return entryRepository
                 .findAllByAccountIdOrderByCreatedAtDescIdDesc(accountId, pageable)
@@ -71,7 +71,7 @@ public class AccountService {
     @Transactional
     public AccountResponse deposit(UUID id, String keycloakId, BigDecimal amount) {
         Account account = accountRepository
-                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .findWithLockByIdAndCustomerKeycloakId(id, keycloakId)
                 .orElseThrow(() -> new AccountNotFoundException(id));
         account.credit(amount);
         entryRepository.save(Entry.deposit(account, amount));
@@ -80,14 +80,25 @@ public class AccountService {
 
     @Transactional
     public AccountResponse transfer(UUID id, String keycloakId, String toIban, BigDecimal amount) {
-        Account fromAccount = accountRepository
-                .findByIdAndCustomerKeycloakId(id, keycloakId)
-                .orElseThrow(() -> new AccountNotFoundException(id));
-        Account toAccount =
-                accountRepository.findByIban(toIban).orElseThrow(() -> new BeneficiaryNotFoundException(toIban));
+        if (!accountRepository.existsByIdAndCustomerKeycloakId(id, keycloakId)) {
+            throw new AccountNotFoundException(id);
+        }
 
-        if (fromAccount.getId().equals(toAccount.getId())) {
+        UUID toId = accountRepository.findIdByIban(toIban).orElseThrow(() -> new BeneficiaryNotFoundException(toIban));
+
+        if (id.equals(toId)) {
             throw new SameAccountTransferException(id);
+        }
+
+        // Always lock the smaller id first: a transfer A->B and a transfer B->A at the same time cannot deadlock.
+        Account fromAccount;
+        Account toAccount;
+        if (id.compareTo(toId) < 0) {
+            fromAccount = accountRepository.findWithLockById(id);
+            toAccount = accountRepository.findWithLockById(toId);
+        } else {
+            toAccount = accountRepository.findWithLockById(toId);
+            fromAccount = accountRepository.findWithLockById(id);
         }
 
         fromAccount.debit(amount);
