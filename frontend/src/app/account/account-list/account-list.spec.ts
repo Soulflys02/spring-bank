@@ -1,5 +1,5 @@
 import { resource } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AccountResponse } from '../../api';
 import { AccountApi } from '../account-api';
@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { OpenAccountDialog } from '../open-account-dialog/open-account-dialog';
 
 describe('AccountList', () => {
+  let fixture: ComponentFixture<AccountList>;
   let loadAccounts: () => Promise<AccountResponse[]>;
 
   const dialogStub = {
@@ -51,10 +52,11 @@ describe('AccountList', () => {
         provideRouter([]),
       ],
     });
+    // Nothing loads before the first change detection: a test can still replace loadAccounts.
+    fixture = TestBed.createComponent(AccountList);
   });
 
   it('should show each account with its name, IBAN and balance', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     const shownAccounts = fixture.nativeElement.querySelectorAll('[data-testid="account"]');
@@ -68,7 +70,6 @@ describe('AccountList', () => {
   });
 
   it('should link each account name to the page of the account', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     const links = fixture.nativeElement.querySelectorAll('[data-testid="account"] a');
@@ -81,7 +82,6 @@ describe('AccountList', () => {
 
   it('should mark the accounts as loading until they arrive', () => {
     loadAccounts = () => new Promise(() => {});
-    const fixture = TestBed.createComponent(AccountList);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -89,7 +89,6 @@ describe('AccountList', () => {
 
   it('should show no account when the accounts cannot be loaded', async () => {
     loadAccounts = () => Promise.reject(new Error('Internal Server Error'));
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelectorAll('[data-testid="account"]').length).toBe(0);
@@ -97,7 +96,6 @@ describe('AccountList', () => {
 
   it('should explain that the accounts cannot be loaded', async () => {
     loadAccounts = () => Promise.reject(new Error('Internal Server Error'));
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Your accounts could not be loaded.');
@@ -105,7 +103,6 @@ describe('AccountList', () => {
 
   it('should load the accounts again on retry', async () => {
     loadAccounts = () => Promise.reject(new Error('Internal Server Error'));
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     loadAccounts = () => Promise.resolve(accounts);
@@ -116,7 +113,6 @@ describe('AccountList', () => {
   });
 
   it('should open the deposit dialog when the user clicks the deposit button', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
@@ -131,7 +127,6 @@ describe('AccountList', () => {
   it('should show the new balance and confirm the deposit', async () => {
     const updatedAccount: AccountResponse = { ...accounts[0], balance: 1245 };
     dialogStub.open.mockReturnValue({ afterClosed: () => of(updatedAccount) });
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
@@ -143,7 +138,6 @@ describe('AccountList', () => {
   });
 
   it('should not reload the accounts when the dialog closes without a deposit', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     loadAccounts = () => Promise.resolve([{ ...accounts[0], balance: 1245 }, accounts[1]]);
@@ -156,7 +150,6 @@ describe('AccountList', () => {
   });
 
   it('should open the new transfer dialog when the user clicks the new transfer button', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="new-transfer"]').click();
@@ -172,7 +165,6 @@ describe('AccountList', () => {
     const debitedAccount: AccountResponse = { ...accounts[0], balance: 1134.5 };
     const creditedAccount: AccountResponse = { ...accounts[1], balance: 100 };
     dialogStub.open.mockReturnValue({ afterClosed: () => of(debitedAccount) });
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     loadAccounts = () => Promise.resolve([debitedAccount, creditedAccount]);
@@ -186,7 +178,6 @@ describe('AccountList', () => {
   });
 
   it('should open the new account dialog when the user clicks the new account button', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
@@ -203,7 +194,6 @@ describe('AccountList', () => {
       balance: 0,
     };
     dialogStub.open.mockReturnValue({ afterClosed: () => of(newAccount) });
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
@@ -216,7 +206,6 @@ describe('AccountList', () => {
   });
 
   it('should not change the list when the dialog closes without a new account', async () => {
-    const fixture = TestBed.createComponent(AccountList);
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="new-account"]').click();

@@ -1,6 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { resource } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
@@ -10,6 +10,7 @@ import { AccountApi } from '../account-api';
 import { AccountDetail } from './account-detail';
 
 describe('AccountDetail', () => {
+  let fixture: ComponentFixture<AccountDetail>;
   let loadAccount: (accountId: string) => Promise<AccountResponse>;
   let loadEntries: () => Promise<PagedModelEntryResponse>;
 
@@ -54,16 +55,12 @@ describe('AccountDetail', () => {
         provideRouter([]),
       ],
     });
+    // Nothing loads before the first change detection: a test can still replace loadAccount.
+    fixture = TestBed.createComponent(AccountDetail);
+    fixture.componentRef.setInput('id', account.id);
   });
 
-  function createAccountDetail() {
-    const fixture = TestBed.createComponent(AccountDetail);
-    fixture.componentRef.setInput('id', account.id);
-    return fixture;
-  }
-
   it('should show the name, IBAN and balance of the account', async () => {
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Current account');
@@ -73,7 +70,6 @@ describe('AccountDetail', () => {
 
   it('should mark the account as loading until it arrives', () => {
     loadAccount = () => new Promise(() => {});
-    const fixture = createAccountDetail();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -81,7 +77,6 @@ describe('AccountDetail', () => {
 
   it('should explain that the account cannot be loaded', async () => {
     loadAccount = () => Promise.reject(new Error('Internal Server Error'));
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Your account could not be loaded.');
@@ -89,7 +84,6 @@ describe('AccountDetail', () => {
 
   it('should load the account again on retry', async () => {
     loadAccount = () => Promise.reject(new Error('Internal Server Error'));
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     loadAccount = () => Promise.resolve(account);
@@ -101,7 +95,6 @@ describe('AccountDetail', () => {
 
   it('should copy the IBAN and confirm it', async () => {
     const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="copy-iban"]').click();
@@ -112,7 +105,6 @@ describe('AccountDetail', () => {
 
   it('should show the new balance and load the operations again after a deposit', async () => {
     dialogStub.open.mockReturnValue({ afterClosed: () => of({ ...account, balance: 1334.5 }) });
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="deposit"]').click();
@@ -124,7 +116,6 @@ describe('AccountDetail', () => {
 
   it('should show the new balance and load the operations again after a transfer', async () => {
     dialogStub.open.mockReturnValue({ afterClosed: () => of({ ...account, balance: 1184.5 }) });
-    const fixture = createAccountDetail();
     await fixture.whenStable();
 
     fixture.nativeElement.querySelector('[data-testid="new-transfer"]').click();
@@ -137,7 +128,6 @@ describe('AccountDetail', () => {
 
   it('should link back to the accounts, even before the account arrives', () => {
     loadAccount = () => new Promise(() => {});
-    const fixture = createAccountDetail();
     fixture.detectChanges();
 
     const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/"]');

@@ -8,6 +8,7 @@ import { AccountApi } from '../account-api';
 import { AccountEntries } from './account-entries';
 
 describe('AccountEntries', () => {
+  let fixture: ComponentFixture<AccountEntries>;
   let loadEntries: (params: {
     accountId: string;
     page: number;
@@ -43,8 +44,6 @@ describe('AccountEntries', () => {
     // The start of a longer history, for the paginator.
     page: { number: 0, size: 10, totalElements: 23, totalPages: 3 },
   };
-
-  let fixture: ComponentFixture<AccountEntries>;
 
   beforeEach(() => {
     loadEntries = vi.fn(() => Promise.resolve(firstPage));
