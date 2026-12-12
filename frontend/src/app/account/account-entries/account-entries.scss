@@ -1,0 +1,24 @@
+@use '@angular/material' as mat;
+
+:host {
+  @include mat.table-overrides(
+    (
+      header-container-height: 52px,
+      row-item-container-height: 64px,
+    )
+  );
+}
+
+.mat-column-amount {
+  text-align: end;
+}
+
+td.mat-column-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-column-description mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}

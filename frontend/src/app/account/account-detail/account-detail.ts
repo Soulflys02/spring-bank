@@ -12,6 +12,7 @@ import { MatIcon } from '@angular/material/icon';
 import { DepositButton } from '../deposit-button/deposit-button';
 import { TransferButton } from '../transfer-button/transfer-button';
 import { RouterLink } from '@angular/router';
+import { AccountEntries } from '../account-entries/account-entries';
 
 @Component({
   imports: [
@@ -25,6 +26,7 @@ import { RouterLink } from '@angular/router';
     DepositButton,
     TransferButton,
     RouterLink,
+    AccountEntries,
   ],
   selector: 'app-account-detail',
   styleUrl: './account-detail.scss',
@@ -33,9 +35,10 @@ import { RouterLink } from '@angular/router';
 })
 export class AccountDetail {
   readonly id = input.required<string>();
-  protected readonly accountResource = inject(AccountApi).get(this.id);
+  private readonly accountApi = inject(AccountApi);
   private readonly clipboard = inject(Clipboard);
   private readonly snackBar = inject(MatSnackBar);
+  protected readonly accountResource = this.accountApi.get(this.id);
 
   protected copyIban(iban: string): void {
     if (this.clipboard.copy(iban)) {
