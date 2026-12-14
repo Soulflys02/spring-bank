@@ -1,5 +1,4 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { AccountResponse } from '../../api';
 import { AccountApi } from '../account-api';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { MatButton } from '@angular/material/button';
@@ -33,12 +32,12 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
   },
 })
 export class AccountEntries {
-  readonly account = input.required<AccountResponse>();
+  readonly accountId = input.required<string>();
   private readonly accountApi = inject(AccountApi);
   protected readonly page = signal(0);
   protected readonly size = signal(10);
   protected readonly entriesResource = this.accountApi.getEntries(
-    () => this.account().id,
+    this.accountId,
     this.page,
     this.size,
   );
@@ -56,5 +55,9 @@ export class AccountEntries {
   protected handlePageEvent(event: PageEvent) {
     this.page.set(event.pageIndex);
     this.size.set(event.pageSize);
+  }
+
+  reload(): void {
+    this.entriesResource.reload();
   }
 }

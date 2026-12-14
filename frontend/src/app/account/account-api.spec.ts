@@ -115,6 +115,22 @@ describe('AccountApi', () => {
     expect(await openAccountPromise).toEqual(openedAccount);
   });
 
+  it('should rename the account and return it', async () => {
+    const renamedAccount: AccountResponse = { ...accounts[0], name: 'Holidays' };
+    const renamePromise = firstValueFrom(
+      service.renameAccount(accounts[0].id, { name: 'Holidays' }),
+    );
+
+    const req = httpTesting.expectOne({
+      method: 'PATCH',
+      url: `/api/v1/accounts/${accounts[0].id}`,
+    });
+    req.flush(renamedAccount);
+
+    expect(req.request.body).toEqual({ name: 'Holidays' });
+    expect(await renamePromise).toEqual(renamedAccount);
+  });
+
   it('should get the account with the given id', async () => {
     const accountResource = TestBed.runInInjectionContext(() => service.get(() => accounts[0].id));
     TestBed.tick();

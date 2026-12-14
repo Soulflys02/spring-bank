@@ -4,6 +4,7 @@ import {
   AccountResponse,
   OpenAccountRequest,
   PagedModelEntryResponse,
+  RenameAccountRequest,
   TransferRequest,
 } from '../api';
 
@@ -41,5 +42,9 @@ export class AccountApi {
 
   openAccount(body: OpenAccountRequest) {
     return this.http.post<AccountResponse>(this.baseUrl, body);
+  }
+
+  renameAccount(accountId: string, body: RenameAccountRequest) {
+    return this.http.patch<AccountResponse>(`${this.baseUrl}/${accountId}`, body);
   }
 }

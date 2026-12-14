@@ -3,7 +3,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { resource } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
-import { AccountResponse, PagedModelEntryResponse } from '../../api';
+import { PagedModelEntryResponse } from '../../api';
 import { AccountApi } from '../account-api';
 import { AccountEntries } from './account-entries';
 
@@ -15,12 +15,7 @@ describe('AccountEntries', () => {
     size: number;
   }) => Promise<PagedModelEntryResponse>;
 
-  const account: AccountResponse = {
-    id: '0193a1b2-0000-7000-8000-000000000001',
-    name: 'Current account',
-    iban: 'LU359990000000000001',
-    balance: 1234.5,
-  };
+  const accountId = '0193a1b2-0000-7000-8000-000000000001';
 
   // Midday UTC, so the date is the same in any time zone the tests run in.
   const firstPage: PagedModelEntryResponse = {
@@ -62,13 +57,13 @@ describe('AccountEntries', () => {
       ],
     });
     fixture = TestBed.createComponent(AccountEntries);
-    fixture.componentRef.setInput('account', account);
+    fixture.componentRef.setInput('accountId', accountId);
   });
 
   it('should show the first page of operations with their date, label and amount', async () => {
     await fixture.whenStable();
 
-    expect(loadEntries).toHaveBeenCalledWith(expect.objectContaining({ accountId: account.id }));
+    expect(loadEntries).toHaveBeenCalledWith(expect.objectContaining({ accountId }));
     const rows = fixture.nativeElement.querySelectorAll('[data-testid="entry"]');
     expect(rows.length).toBe(3);
     expect(rows[0].textContent).toContain('Dec 9, 2026');

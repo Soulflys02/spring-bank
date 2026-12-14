@@ -1,5 +1,14 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Skeleton } from '../../shared/skeleton/skeleton';
@@ -13,6 +22,11 @@ import { DepositButton } from '../deposit-button/deposit-button';
 import { TransferButton } from '../transfer-button/transfer-button';
 import { RouterLink } from '@angular/router';
 import { AccountEntries } from '../account-entries/account-entries';
+import { MatInputModule } from '@angular/material/input';
+import { AccountResponse, RenameAccountRequest } from '../../api';
+import { form, FormRoot, FormField } from '@angular/forms/signals';
+import { accountNameSchema } from '../account-name-schema';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [
@@ -27,6 +41,9 @@ import { AccountEntries } from '../account-entries/account-entries';
     TransferButton,
     RouterLink,
     AccountEntries,
+    MatInputModule,
+    FormRoot,
+    FormField,
   ],
   selector: 'app-account-detail',
   styleUrl: './account-detail.scss',
@@ -36,13 +53,51 @@ import { AccountEntries } from '../account-entries/account-entries';
 export class AccountDetail {
   readonly id = input.required<string>();
   private readonly accountApi = inject(AccountApi);
+  private readonly injector = inject(Injector);
   private readonly clipboard = inject(Clipboard);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly renameModel = signal<RenameAccountRequest>({ name: '' });
   protected readonly accountResource = this.accountApi.get(this.id);
+  protected readonly isRenaming = signal(false);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly renameButton = viewChild<MatButton>('renameButton');
+  private readonly entries = viewChild(AccountEntries);
+  protected readonly renameForm = form(this.renameModel, accountNameSchema, {
+    submission: {
+      action: async (field) => {
+        try {
+          const name = field().value().name.trim();
+          const updatedAccount = await firstValueFrom(
+            this.accountApi.renameAccount(this.id(), { name }),
+          );
+          this.accountResource.set(updatedAccount);
+          this.closeRename();
+        } catch {
+          // The error interceptor already shows it, keep the form open so the user can retry.
+        }
+      },
+    },
+  });
 
   protected copyIban(iban: string): void {
     if (this.clipboard.copy(iban)) {
       this.snackBar.open('IBAN copied.', 'Close');
     }
+  }
+
+  protected refreshAfterOperation(account: AccountResponse): void {
+    this.accountResource.set(account);
+    this.entries()!.reload();
+  }
+
+  protected openRename(): void {
+    this.renameForm().reset({ name: this.accountResource.value()!.name });
+    this.isRenaming.set(true);
+    afterNextRender(() => this.nameInput()!.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected closeRename(): void {
+    this.isRenaming.set(false);
+    afterNextRender(() => this.renameButton()!.focus(), { injector: this.injector });
   }
 }

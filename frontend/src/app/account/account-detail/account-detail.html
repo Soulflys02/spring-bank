@@ -6,10 +6,38 @@
   @if (accountResource.hasValue()) {
     @let account = accountResource.value();
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1>{{ account.name }}</h1>
+      @if (isRenaming()) {
+        <form [formRoot]="renameForm" class="flex grow flex-wrap items-center gap-2">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:w-80">
+            <mat-label>Account name</mat-label>
+            <input
+              #nameInput
+              [formField]="renameForm.name"
+              matInput
+              (keydown.escape)="closeRename()"
+              type="text"
+            />
+            <mat-error>{{ renameForm.name().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+          <div class="flex gap-2">
+            <button matButton type="button" (click)="closeRename()">Cancel</button>
+            <button matButton="filled" type="submit" [disabled]="renameForm().submitting()">
+              Save
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="flex items-center gap-2">
+          <h1>{{ account.name }}</h1>
+          <button #renameButton matButton type="button" (click)="openRename()">
+            <mat-icon fontIcon="edit" />
+            Rename
+          </button>
+        </div>
+      }
       <div class="flex gap-2">
-        <app-deposit-button [account]="account" (deposited)="accountResource.set($event)" />
-        <app-transfer-button [accounts]="[account]" (transferred)="accountResource.set($event)" />
+        <app-deposit-button [account]="account" (deposited)="refreshAfterOperation($event)" />
+        <app-transfer-button [accounts]="[account]" (transferred)="refreshAfterOperation($event)" />
       </div>
     </div>
     <div class="flex flex-wrap gap-4">
@@ -60,5 +88,5 @@
 </header>
 
 @if (accountResource.hasValue()) {
-  <app-account-entries [account]="accountResource.value()" />
+  <app-account-entries [accountId]="accountResource.value().id" />
 }
