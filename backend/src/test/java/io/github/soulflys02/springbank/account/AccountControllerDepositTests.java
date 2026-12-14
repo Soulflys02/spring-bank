@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -34,6 +36,9 @@ class AccountControllerDepositTests {
 
     @Autowired
     private TestData testData;
+
+    @Autowired
+    private AccountService accountService;
 
     private AccountResponse adaAccount;
 
@@ -47,6 +52,7 @@ class AccountControllerDepositTests {
     void depositCreditsTheAccount() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("{\"amount\": 100.50}")
                         .with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
@@ -63,6 +69,7 @@ class AccountControllerDepositTests {
     void depositRejectsInvalidAmounts(String amount) throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("{\"amount\": " + amount + "}")
                         .with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isBadRequest())
@@ -75,11 +82,85 @@ class AccountControllerDepositTests {
     }
 
     @Test
+    void depositRequiresAnIdempotencyKey() throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\": 100.00}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Required header 'Idempotency-Key' is not present."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void depositRejectsAnInvalidIdempotencyKey() throws Exception {
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", "not-a-uuid")
+                        .content("{\"amount\": 100.00}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Failed to convert 'Idempotency-Key' with value: 'not-a-uuid'"));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void replayedDepositIsCreditedOnlyOnce() throws Exception {
+        MockHttpServletRequestBuilder adaDeposits100 = post("/api/v1/accounts/{id}/deposits", adaAccount.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", UUID.randomUUID())
+                .content("{\"amount\": 100.00}")
+                .with(client(ADA_KEYCLOAK_ID));
+
+        mockMvc.perform(adaDeposits100)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+
+        // The client sends the same request again, for example after a timeout.
+        mockMvc.perform(adaDeposits100)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+    }
+
+    @Test
+    void depositWithAKeyAlreadyUsedForAnotherAmountIsRefused() throws Exception {
+        UUID idempotencyKey = UUID.randomUUID();
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), idempotencyKey);
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", idempotencyKey)
+                        .content("{\"amount\": 50.00}")
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail")
+                        .value("Idempotency-Key already used by another request, which may have succeeded:"
+                                + " check the account."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+    }
+
+    @Test
     void canNotDepositOnOtherCustomersAccount() throws Exception {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
 
         mockMvc.perform(post("/api/v1/accounts/{id}/deposits", bobAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("{\"amount\": 100.50}")
                         .with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isNotFound())
@@ -94,6 +175,7 @@ class AccountControllerDepositTests {
     void canNotDepositOnUnknownAccount() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/deposits", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("{\"amount\": 100.50}")
                         .with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isNotFound())
@@ -104,6 +186,7 @@ class AccountControllerDepositTests {
     void onlyCustomerWithClientRoleCanDeposit() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/deposits", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("{\"amount\": 100.50}")
                         .with(jwt()))
                 .andExpect(status().isForbidden());

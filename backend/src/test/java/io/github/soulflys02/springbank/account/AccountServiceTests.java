@@ -52,8 +52,8 @@ class AccountServiceTests {
 
     @Test
     void storedBalanceIsTheSumOfTheEntries() {
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.50"));
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.25"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.50"), UUID.randomUUID());
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.25"), UUID.randomUUID());
 
         assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("130.75");
         assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo(storedBalance(adaAccount.id()));
@@ -62,9 +62,10 @@ class AccountServiceTests {
     @Test
     void transferKeepsBothBalancesEqualToTheSumOfTheirEntries() {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
 
-        accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("30.25"));
+        accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("30.25"), UUID.randomUUID());
 
         assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("69.75");
         assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo(storedBalance(adaAccount.id()));
@@ -75,10 +76,14 @@ class AccountServiceTests {
     @Test
     void refusedTransferCreatesNoEntry() {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
 
         assertThatThrownBy(() -> accountService.transfer(
-                        adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("100.01")))
+                        adaAccount.id(),
+                        ADA_KEYCLOAK_ID,
+                        bobAccount.iban(),
+                        new BigDecimal("100.01"),
+                        UUID.randomUUID()))
                 .isInstanceOf(InsufficientFundsException.class);
 
         assertThat(entryRepository.count()).isEqualTo(1);
@@ -89,9 +94,9 @@ class AccountServiceTests {
     @Test
     void concurrentTransfersNeverOverdrawTheAccount() throws InterruptedException {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        Runnable adaSends20ToBob = () ->
-                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        Runnable adaSends20ToBob = () -> accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"), UUID.randomUUID());
 
         List<Throwable> failures = runAtTheSameTime(Collections.nCopies(10, adaSends20ToBob));
 
@@ -105,10 +110,11 @@ class AccountServiceTests {
     @Test
     void concurrentDepositsAndIncomingTransfersLoseNoCredit() throws InterruptedException {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        Runnable adaSends20ToBob = () ->
-                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"));
-        Runnable bobDeposits10 = () -> accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("10.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        Runnable adaSends20ToBob = () -> accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"), UUID.randomUUID());
+        Runnable bobDeposits10 = () ->
+                accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("10.00"), UUID.randomUUID());
 
         List<Throwable> failures = runAtTheSameTime(List.of(
                 adaSends20ToBob, bobDeposits10,
@@ -127,12 +133,12 @@ class AccountServiceTests {
     @Test
     void crossedTransfersDoNotDeadlock() throws InterruptedException {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("100.00"));
-        Runnable adaSends10ToBob = () ->
-                accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("10.00"));
-        Runnable bobSends5ToAda = () ->
-                accountService.transfer(bobAccount.id(), BOB_KEYCLOAK_ID, adaAccount.iban(), new BigDecimal("5.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        Runnable adaSends10ToBob = () -> accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("10.00"), UUID.randomUUID());
+        Runnable bobSends5ToAda = () -> accountService.transfer(
+                bobAccount.id(), BOB_KEYCLOAK_ID, adaAccount.iban(), new BigDecimal("5.00"), UUID.randomUUID());
 
         List<Throwable> failures = runAtTheSameTime(List.of(
                 adaSends10ToBob, bobSends5ToAda,
@@ -146,6 +152,24 @@ class AccountServiceTests {
         assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("75");
         assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("125");
         assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("125");
+    }
+
+    @Test
+    void concurrentReplaysOfATransferDebitOnlyOnce() throws InterruptedException {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        // One key for every run: the same transfer sent five times, not five transfers.
+        UUID idempotencyKey = UUID.randomUUID();
+        Runnable adaSends20ToBob = () -> accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"), idempotencyKey);
+
+        List<Throwable> failures = runAtTheSameTime(Collections.nCopies(5, adaSends20ToBob));
+
+        assertThat(failures).isEmpty();
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("80");
+        assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("80");
+        assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("20");
+        assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("20");
     }
 
     /** Starts every task at the same moment, waits for all of them, and returns the exceptions they threw. */

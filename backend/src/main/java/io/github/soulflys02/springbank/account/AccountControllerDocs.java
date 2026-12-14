@@ -64,11 +64,15 @@ interface AccountControllerDocs {
             @Parameter(description = "Number of entries per page") @Min(1) @Max(100) int size,
             Jwt jwt);
 
-    @Operation(summary = "Deposit money into an account")
-    @ApiResponse(responseCode = "200", description = "The account with its new balance")
+    @Operation(
+            summary = "Deposit money into an account",
+            description = "A request replayed with the same Idempotency-Key is not deposited twice.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "The account with its new balance, or as it is now for a replayed request")
     @ApiResponse(
             responseCode = "400",
-            description = "Invalid amount",
+            description = "Invalid amount, or missing or invalid Idempotency-Key header",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -80,13 +84,29 @@ interface AccountControllerDocs {
                     @Content(
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
-    AccountResponse deposit(UUID id, @Valid DepositRequest request, Jwt jwt);
+    @ApiResponse(
+            responseCode = "422",
+            description = "Idempotency-Key already used for another request",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    AccountResponse deposit(
+            UUID id,
+            @Valid DepositRequest request,
+            @Parameter(description = "A UUID chosen by the client, the same for every retry of one operation")
+                    UUID idempotencyKey,
+            Jwt jwt);
 
-    @Operation(summary = "Transfer money to another account")
-    @ApiResponse(responseCode = "200", description = "The account with its new balance")
+    @Operation(
+            summary = "Transfer money to another account",
+            description = "A request replayed with the same Idempotency-Key is not transferred twice.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "The account with its new balance, or as it is now for a replayed request")
     @ApiResponse(
             responseCode = "400",
-            description = "Invalid amount or IBAN",
+            description = "Invalid amount or IBAN, or missing or invalid Idempotency-Key header",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -107,12 +127,18 @@ interface AccountControllerDocs {
                             schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "Beneficiary account not found or same account",
+            description =
+                    "Beneficiary account not found, same account, or Idempotency-Key already used for another request",
             content =
                     @Content(
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
-    AccountResponse transfer(UUID id, @Valid TransferRequest request, Jwt jwt);
+    AccountResponse transfer(
+            UUID id,
+            @Valid TransferRequest request,
+            @Parameter(description = "A UUID chosen by the client, the same for every retry of one operation")
+                    UUID idempotencyKey,
+            Jwt jwt);
 
     @Operation(summary = "Open a new account")
     @ApiResponse(responseCode = "201", description = "The newly created account")

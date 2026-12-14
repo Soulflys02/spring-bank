@@ -18,6 +18,8 @@ describe('AccountApi', () => {
     },
   ];
 
+  const idempotencyKey = '7f3c2a10-5b4e-4c8d-9a61-2e0f4b7d8c93';
+
   const entries: PagedModelEntryResponse = {
     content: [
       {
@@ -59,9 +61,9 @@ describe('AccountApi', () => {
     expect(accountsResource.value()).toEqual(accounts);
   });
 
-  it('should send the deposit and return the updated account', async () => {
+  it('should send the deposit with its idempotency key and return the updated account', async () => {
     const updatedAccount: AccountResponse = { ...accounts[0], balance: 1335 };
-    const deposit$ = service.deposit(accounts[0].id, { amount: 100.5 });
+    const deposit$ = service.deposit(accounts[0].id, { amount: 100.5 }, idempotencyKey);
     const depositPromise = firstValueFrom(deposit$);
 
     const req = httpTesting.expectOne({
@@ -71,13 +73,18 @@ describe('AccountApi', () => {
     req.flush(updatedAccount);
 
     expect(req.request.body).toEqual({ amount: 100.5 });
+    expect(req.request.headers.get('Idempotency-Key')).toBe(idempotencyKey);
     expect(await depositPromise).toEqual(updatedAccount);
   });
 
-  it('should send the transfer and return the updated debited account', async () => {
+  it('should send the transfer with its idempotency key and return the updated debited account', async () => {
     const updatedAccount: AccountResponse = { ...accounts[0], balance: 1134.5 };
     const transferPromise = firstValueFrom(
-      service.transfer(accounts[0].id, { toIban: 'LU089990000000000002', amount: 100 }),
+      service.transfer(
+        accounts[0].id,
+        { toIban: 'LU089990000000000002', amount: 100 },
+        idempotencyKey,
+      ),
     );
 
     const req = httpTesting.expectOne({
@@ -87,6 +94,7 @@ describe('AccountApi', () => {
     req.flush(updatedAccount);
 
     expect(req.request.body).toEqual({ toIban: 'LU089990000000000002', amount: 100 });
+    expect(req.request.headers.get('Idempotency-Key')).toBe(idempotencyKey);
     expect(await transferPromise).toEqual(updatedAccount);
   });
 

@@ -3,7 +3,7 @@ import { TransferDialog } from './transfer-dialog';
 import { AccountApi } from '../account-api';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialogHarness, MatTestDialogOpener } from '@angular/material/dialog/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { AccountResponse } from '../../api';
@@ -72,10 +72,33 @@ describe('TransferDialog', () => {
     await submitButton.click();
     await fixture.whenStable();
 
-    expect(accountApiStub.transfer).toHaveBeenCalledWith(accounts[1].id, {
-      toIban: accounts[0].iban,
-      amount: 100,
-    });
+    expect(accountApiStub.transfer).toHaveBeenCalledWith(
+      accounts[1].id,
+      { toIban: accounts[0].iban, amount: 100 },
+      expect.any(String),
+    );
+    expect(fixture.componentInstance.closedResult).toEqual(updatedAccount);
+  });
+
+  it('stays open when the transfer fails and lets the user retry with the same idempotency key', async () => {
+    accountApiStub.transfer.mockReturnValueOnce(
+      throwError(() => new Error('Internal Server Error')),
+    );
+
+    await from.clickOptions({ text: /LU08 9990 0000 0000 0002/ });
+    await to.setValue('LU35 9990 0000 0000 0001');
+    await amount.setValue('100');
+    await submitButton.click();
+    await fixture.whenStable();
+
+    expect(await loader.hasHarness(MatDialogHarness)).toBe(true);
+
+    await submitButton.click();
+    await fixture.whenStable();
+
+    expect(accountApiStub.transfer).toHaveBeenCalledTimes(2);
+    const [firstTry, retry] = accountApiStub.transfer.mock.calls;
+    expect(retry).toEqual(firstTry);
     expect(fixture.componentInstance.closedResult).toEqual(updatedAccount);
   });
 

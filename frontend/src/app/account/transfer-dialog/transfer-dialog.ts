@@ -34,16 +34,21 @@ export class TransferDialog {
     toIban: '',
     amount: NaN,
   });
+  private readonly idempotencyKey = crypto.randomUUID();
   protected readonly transferForm = form(this.transferModel, transferSchema(this.accounts), {
     submission: {
       action: async (field) => {
         const { fromAccountId, toIban, amount } = field().value();
         try {
           const updatedFromAccount = await firstValueFrom(
-            this.accountApi.transfer(fromAccountId, {
-              toIban: compactIban(toIban),
-              amount,
-            }),
+            this.accountApi.transfer(
+              fromAccountId,
+              {
+                toIban: compactIban(toIban),
+                amount,
+              },
+              this.idempotencyKey,
+            ),
           );
           this.dialogRef.close(updatedFromAccount);
         } catch {

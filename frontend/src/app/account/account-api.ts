@@ -27,12 +27,16 @@ export class AccountApi {
     }));
   }
 
-  deposit(accountId: string, body: { amount: number }) {
-    return this.http.post<AccountResponse>(`${this.baseUrl}/${accountId}/deposits`, body);
+  deposit(accountId: string, body: { amount: number }, idempotencyKey: string) {
+    return this.http.post<AccountResponse>(`${this.baseUrl}/${accountId}/deposits`, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
-  transfer(accountId: string, body: TransferRequest) {
-    return this.http.post<AccountResponse>(`${this.baseUrl}/${accountId}/transfers`, body);
+  transfer(accountId: string, body: TransferRequest, idempotencyKey: string) {
+    return this.http.post<AccountResponse>(`${this.baseUrl}/${accountId}/transfers`, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   openAccount(body: OpenAccountRequest) {

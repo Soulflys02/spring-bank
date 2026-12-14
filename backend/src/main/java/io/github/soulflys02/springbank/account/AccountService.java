@@ -4,12 +4,14 @@ import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
+import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.Customer;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 import io.github.soulflys02.springbank.customer.CustomerRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -69,17 +71,26 @@ public class AccountService {
     }
 
     @Transactional
-    public AccountResponse deposit(UUID id, String keycloakId, BigDecimal amount) {
+    public AccountResponse deposit(UUID id, String keycloakId, BigDecimal amount, UUID idempotencyKey) {
         Account account = accountRepository
                 .findWithLockByIdAndCustomerKeycloakId(id, keycloakId)
                 .orElseThrow(() -> new AccountNotFoundException(id));
+
+        Optional<Entry> existingEntry = entryRepository.findByAccountIdAndIdempotencyKey(id, idempotencyKey);
+        if (existingEntry.isPresent()) {
+            if (!existingEntry.get().matches(Entry.Type.DEPOSIT, amount, null)) {
+                throw new IdempotencyKeyAlreadyUsedException();
+            }
+            return AccountResponse.from(account);
+        }
+
         account.credit(amount);
-        entryRepository.save(Entry.deposit(account, amount));
+        entryRepository.save(Entry.deposit(account, amount, idempotencyKey));
         return AccountResponse.from(account);
     }
 
     @Transactional
-    public AccountResponse transfer(UUID id, String keycloakId, String toIban, BigDecimal amount) {
+    public AccountResponse transfer(UUID id, String keycloakId, String toIban, BigDecimal amount, UUID idempotencyKey) {
         if (!accountRepository.existsByIdAndCustomerKeycloakId(id, keycloakId)) {
             throw new AccountNotFoundException(id);
         }
@@ -101,10 +112,18 @@ public class AccountService {
             fromAccount = accountRepository.findWithLockById(id);
         }
 
+        Optional<Entry> existingEntry = entryRepository.findByAccountIdAndIdempotencyKey(id, idempotencyKey);
+        if (existingEntry.isPresent()) {
+            if (!existingEntry.get().matches(Entry.Type.TRANSFER, amount.negate(), toAccount.getIban())) {
+                throw new IdempotencyKeyAlreadyUsedException();
+            }
+            return AccountResponse.from(fromAccount);
+        }
+
         fromAccount.debit(amount);
         toAccount.credit(amount);
 
-        entryRepository.save(Entry.transferOut(fromAccount, amount, toAccount.getIban()));
+        entryRepository.save(Entry.transferOut(fromAccount, amount, toAccount.getIban(), idempotencyKey));
         entryRepository.save(Entry.transferIn(toAccount, amount, fromAccount.getIban()));
 
         return AccountResponse.from(fromAccount);

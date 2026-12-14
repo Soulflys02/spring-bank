@@ -25,6 +25,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -50,10 +51,11 @@ class AccountControllerTransferTests {
     @Test
     void canTransferMoneyToAnotherAccount() throws Exception {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 100.00,
@@ -74,6 +76,7 @@ class AccountControllerTransferTests {
     void canNotTransferToUnknownIban() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 10.00,
@@ -89,6 +92,7 @@ class AccountControllerTransferTests {
     void canNotTransferToTheSameAccount() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 10.00,
@@ -106,6 +110,7 @@ class AccountControllerTransferTests {
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 100.00,
@@ -132,6 +137,7 @@ class AccountControllerTransferTests {
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": %s,
@@ -149,6 +155,7 @@ class AccountControllerTransferTests {
     void transferRejectsBlankIban(String toIban) throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 10.00,
@@ -162,12 +169,124 @@ class AccountControllerTransferTests {
     }
 
     @Test
+    void transferRequiresAnIdempotencyKey() throws Exception {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "amount": 20.00,
+                                "toIban": "%s"
+                            }
+                            """.formatted(bobAccount.iban()))
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Required header 'Idempotency-Key' is not present."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+    }
+
+    @Test
+    void transferRejectsAnInvalidIdempotencyKey() throws Exception {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", "not-a-uuid")
+                        .content("""
+                            {
+                                "amount": 20.00,
+                                "toIban": "%s"
+                            }
+                            """.formatted(bobAccount.iban()))
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Failed to convert 'Idempotency-Key' with value: 'not-a-uuid'"));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+    }
+
+    @Test
+    void replayedTransferIsDebitedOnlyOnce() throws Exception {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        MockHttpServletRequestBuilder adaSends20ToBob = post("/api/v1/accounts/{id}/transfers", adaAccount.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", UUID.randomUUID())
+                .content("""
+                    {
+                        "amount": 20.00,
+                        "toIban": "%s"
+                    }
+                    """.formatted(bobAccount.iban()))
+                .with(client(ADA_KEYCLOAK_ID));
+
+        mockMvc.perform(adaSends20ToBob)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(80.00));
+
+        // The client sends the same request again, for example after a timeout.
+        mockMvc.perform(adaSends20ToBob)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(80.00));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(80.00));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", bobAccount.id()).with(client(BOB_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(20.00));
+    }
+
+    @Test
+    void transferWithAKeyAlreadyUsedForAnotherAmountIsRefused() throws Exception {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        UUID idempotencyKey = UUID.randomUUID();
+        accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"), idempotencyKey);
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", idempotencyKey)
+                        .content("""
+                            {
+                                "amount": 30.00,
+                                "toIban": "%s"
+                            }
+                            """.formatted(bobAccount.iban()))
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value(
+                        "Idempotency-Key already used by another request, which may have succeeded: check the account."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(80.00));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", bobAccount.id()).with(client(BOB_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(20.00));
+    }
+
+    @Test
     void canNotTransferFromOtherCustomersAccount() throws Exception {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(bobAccount.id(), BOB_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", bobAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 100.00,
@@ -189,6 +308,7 @@ class AccountControllerTransferTests {
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 10.00,
@@ -203,10 +323,11 @@ class AccountControllerTransferTests {
     @Test
     void onlyCustomerWithClientRoleCanTransfer() throws Exception {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
 
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .content("""
                             {
                                 "amount": 10.00,

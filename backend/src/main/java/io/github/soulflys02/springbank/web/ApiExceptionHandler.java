@@ -2,6 +2,7 @@ package io.github.soulflys02.springbank.web;
 
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
+import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
@@ -52,6 +53,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BeneficiaryNotFoundException.class)
     ProblemDetail handleBeneficiaryNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Beneficiary account not found.");
+    }
+
+    @ExceptionHandler(IdempotencyKeyAlreadyUsedException.class)
+    ProblemDetail handleIdempotencyKeyAlreadyUsed() {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "Idempotency-Key already used by another request, which may have succeeded: check the account.");
     }
 
     @ExceptionHandler(InsufficientFundsException.class)

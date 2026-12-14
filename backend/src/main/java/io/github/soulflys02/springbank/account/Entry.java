@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UuidGenerator;
@@ -33,29 +34,31 @@ public class Entry {
 
     private BigDecimal amount;
     private String counterpartyIban;
+    private UUID idempotencyKey;
 
     @CreationTimestamp
     private Instant createdAt;
 
-    private Entry(Account account, Type type, BigDecimal amount, String counterpartyIban) {
+    private Entry(Account account, Type type, BigDecimal amount, String counterpartyIban, UUID idempotencyKey) {
         this.account = account;
         this.type = type;
         this.amount = amount;
         this.counterpartyIban = counterpartyIban;
+        this.idempotencyKey = idempotencyKey;
     }
 
     protected Entry() {}
 
-    public static Entry deposit(Account account, BigDecimal amount) {
-        return new Entry(account, Type.DEPOSIT, amount, null);
+    public static Entry deposit(Account account, BigDecimal amount, UUID idempotencyKey) {
+        return new Entry(account, Type.DEPOSIT, amount, null, idempotencyKey);
     }
 
-    public static Entry transferOut(Account account, BigDecimal amount, String toIban) {
-        return new Entry(account, Type.TRANSFER, amount.negate(), toIban);
+    public static Entry transferOut(Account account, BigDecimal amount, String toIban, UUID idempotencyKey) {
+        return new Entry(account, Type.TRANSFER, amount.negate(), toIban, idempotencyKey);
     }
 
     public static Entry transferIn(Account account, BigDecimal amount, String fromIban) {
-        return new Entry(account, Type.TRANSFER, amount, fromIban);
+        return new Entry(account, Type.TRANSFER, amount, fromIban, null);
     }
 
     public UUID getId() {
@@ -76,5 +79,11 @@ public class Entry {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public boolean matches(Type type, BigDecimal amount, String counterpartyIban) {
+        return this.type == type
+                && this.amount.compareTo(amount) == 0
+                && Objects.equals(this.counterpartyIban, counterpartyIban);
     }
 }

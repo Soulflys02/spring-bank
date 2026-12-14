@@ -78,8 +78,8 @@ class AccountControllerTests {
     @Test
     void listShowsTheBalanceOfEachAccount() throws Exception {
         AccountResponse adaSecondAccount = accountService.openAccount(ADA_KEYCLOAK_ID, "Savings account");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"), UUID.randomUUID());
 
         mockMvc.perform(get("/api/v1/accounts").with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
@@ -92,8 +92,8 @@ class AccountControllerTests {
 
     @Test
     void retrieveOneAccount() throws Exception {
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.50"), UUID.randomUUID());
 
         mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
