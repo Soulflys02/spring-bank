@@ -44,6 +44,15 @@ public class AccountService {
         return AccountResponse.from(accountRepository.save(new Account(customer, name, iban)));
     }
 
+    @Transactional
+    public AccountResponse renameAccount(UUID id, String keycloakId, String name) {
+        Account account = accountRepository
+                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .orElseThrow(() -> new AccountNotFoundException(id));
+        account.setName(name);
+        return AccountResponse.from(account);
+    }
+
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(String keycloakId) {
         return accountRepository.findAllByCustomerKeycloakIdOrderByCreatedAt(keycloakId).stream()

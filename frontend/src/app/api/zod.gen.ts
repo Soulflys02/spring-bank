@@ -51,6 +51,10 @@ export const zProblemDetail = z.object({
     type: z.url().optional()
 });
 
+export const zRenameAccountRequest = z.object({
+    name: z.string().min(1).max(30)
+});
+
 export const zTransferRequest = z.object({
     amount: z.number().gt(0),
     toIban: z.string().min(1)
