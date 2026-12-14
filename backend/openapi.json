@@ -135,6 +135,69 @@
         },
         "summary" : "Get one of the customer's accounts",
         "tags" : [ "Accounts" ]
+      },
+      "patch" : {
+        "description" : "The name is the only field of an account that can change.",
+        "operationId" : "renameAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "The account with its new name"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid account name"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
+          }
+        },
+        "summary" : "Rename one of the customer's accounts",
+        "tags" : [ "Accounts" ]
       }
     },
     "/api/v1/accounts/{id}/deposits" : {
@@ -606,6 +669,17 @@
           }
         },
         "additionalProperties" : true
+      },
+      "RenameAccountRequest" : {
+        "required" : [ "name" ],
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 30,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        }
       },
       "TransferRequest" : {
         "required" : [ "amount", "toIban" ],

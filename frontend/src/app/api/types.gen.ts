@@ -54,6 +54,10 @@ export type ProblemDetail = {
     [key: string]: unknown;
 };
 
+export type RenameAccountRequest = {
+    name: string;
+};
+
 export type TransferRequest = {
     amount: number;
     toIban: string;
@@ -172,6 +176,45 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type RenameAccountData = {
+    body: RenameAccountRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/accounts/{id}';
+};
+
+export type RenameAccountErrors = {
+    /**
+     * Invalid account name
+     */
+    400: ValidationProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+};
+
+export type RenameAccountError = RenameAccountErrors[keyof RenameAccountErrors];
+
+export type RenameAccountResponses = {
+    /**
+     * The account with its new name
+     */
+    200: AccountResponse;
+};
+
+export type RenameAccountResponse = RenameAccountResponses[keyof RenameAccountResponses];
 
 export type DepositData = {
     body: DepositRequest;

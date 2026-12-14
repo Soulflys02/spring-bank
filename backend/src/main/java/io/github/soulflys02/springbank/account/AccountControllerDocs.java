@@ -4,6 +4,7 @@ import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.dto.DepositRequest;
 import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.dto.OpenAccountRequest;
+import io.github.soulflys02.springbank.account.dto.RenameAccountRequest;
 import io.github.soulflys02.springbank.account.dto.TransferRequest;
 import io.github.soulflys02.springbank.web.ValidationProblemDetail;
 import io.swagger.v3.oas.annotations.Operation;
@@ -157,4 +158,24 @@ interface AccountControllerDocs {
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<AccountResponse> openAccount(@Valid OpenAccountRequest request, Jwt jwt);
+
+    @Operation(
+            summary = "Rename one of the customer's accounts",
+            description = "The name is the only field of an account that can change.")
+    @ApiResponse(responseCode = "200", description = "The account with its new name")
+    @ApiResponse(
+            responseCode = "400",
+            description = "Invalid account name",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "Account not found",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    AccountResponse renameAccount(UUID id, @Valid RenameAccountRequest request, Jwt jwt);
 }

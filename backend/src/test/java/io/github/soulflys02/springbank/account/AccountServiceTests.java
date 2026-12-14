@@ -23,6 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, TestData.class})
@@ -41,6 +44,9 @@ class AccountServiceTests {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private AccountResponse adaAccount;
 
@@ -170,6 +176,23 @@ class AccountServiceTests {
         assertThat(sumOfEntries(adaAccount.id())).isEqualByComparingTo("80");
         assertThat(storedBalance(bobAccount.id())).isEqualByComparingTo("20");
         assertThat(sumOfEntries(bobAccount.id())).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void renameDoesNotEraseADepositMadeInTheMeantime() {
+        TransactionTemplate renaming = new TransactionTemplate(transactionManager);
+        TransactionTemplate depositing = new TransactionTemplate(transactionManager);
+        depositing.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        // The rename joins this transaction, which stays open until the deposit has committed.
+        renaming.executeWithoutResult(renamingStatus -> {
+            accountService.renameAccount(adaAccount.id(), ADA_KEYCLOAK_ID, "Holidays");
+            depositing.executeWithoutResult(depositingStatus -> accountService.deposit(
+                    adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID()));
+        });
+
+        assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("100");
+        assertThat(accountService.getAccount(adaAccount.id(), ADA_KEYCLOAK_ID).name()).isEqualTo("Holidays");
     }
 
     /** Starts every task at the same moment, waits for all of them, and returns the exceptions they threw. */

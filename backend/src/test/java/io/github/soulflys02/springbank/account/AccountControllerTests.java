@@ -6,6 +6,7 @@ import static io.github.soulflys02.springbank.TestTokens.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -199,5 +200,64 @@ class AccountControllerTests {
                             """)
                         .with(jwt()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ownerRenamesTheirAccount() throws Exception {
+        mockMvc.perform(patch("/api/v1/accounts/{id}", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "Holidays"
+                            }
+                            """)
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(adaAccount.id().toString()))
+                .andExpect(jsonPath("$.name").value("Holidays"));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Holidays"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "\"\"", "\"   \"", "\"Name that is 31 characters long\""})
+    void renameRejectsInvalidNames(String name) throws Exception {
+        mockMvc.perform(patch("/api/v1/accounts/{id}", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": %s
+                            }
+                            """.formatted(name))
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.name").exists());
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(adaAccount.name()));
+    }
+
+    @Test
+    void canNotRenameOtherCustomersAccount() throws Exception {
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
+
+        mockMvc.perform(patch("/api/v1/accounts/{id}", bobAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "Holidays"
+                            }
+                            """)
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Account not found."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", bobAccount.id()).with(client(BOB_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(bobAccount.name()));
     }
 }
