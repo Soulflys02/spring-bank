@@ -28,12 +28,13 @@ export class DepositDialog {
   private readonly dialogRef = inject(MatDialogRef<DepositDialog, AccountResponse>);
   private readonly accountApi = inject(AccountApi);
   private readonly depositModel = signal<DepositRequest>({ amount: NaN });
+  private readonly idempotencyKey = crypto.randomUUID();
   protected readonly depositForm = form(this.depositModel, depositSchema, {
     submission: {
       action: async (field) => {
         try {
           const updatedAccount = await firstValueFrom(
-            this.accountApi.deposit(this.account.id, field().value()),
+            this.accountApi.deposit(this.account.id, field().value(), this.idempotencyKey),
           );
           this.dialogRef.close(updatedAccount);
         } catch {

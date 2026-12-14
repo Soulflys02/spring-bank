@@ -175,6 +175,12 @@ export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
 
 export type DepositData = {
     body: DepositRequest;
+    headers: {
+        /**
+         * A UUID chosen by the client, the same for every retry of one operation
+         */
+        'Idempotency-Key': string;
+    };
     path: {
         id: string;
     };
@@ -184,7 +190,7 @@ export type DepositData = {
 
 export type DepositErrors = {
     /**
-     * Invalid amount
+     * Invalid amount, or missing or invalid Idempotency-Key header
      */
     400: ValidationProblemDetail;
     /**
@@ -199,13 +205,17 @@ export type DepositErrors = {
      * Account not found
      */
     404: ProblemDetail;
+    /**
+     * Idempotency-Key already used for another request
+     */
+    422: ProblemDetail;
 };
 
 export type DepositError = DepositErrors[keyof DepositErrors];
 
 export type DepositResponses = {
     /**
-     * The account with its new balance
+     * The account with its new balance, or as it is now for a replayed request
      */
     200: AccountResponse;
 };
@@ -262,6 +272,12 @@ export type GetEntriesResponse = GetEntriesResponses[keyof GetEntriesResponses];
 
 export type TransferData = {
     body: TransferRequest;
+    headers: {
+        /**
+         * A UUID chosen by the client, the same for every retry of one operation
+         */
+        'Idempotency-Key': string;
+    };
     path: {
         id: string;
     };
@@ -271,7 +287,7 @@ export type TransferData = {
 
 export type TransferErrors = {
     /**
-     * Invalid amount or IBAN
+     * Invalid amount or IBAN, or missing or invalid Idempotency-Key header
      */
     400: ValidationProblemDetail;
     /**
@@ -291,7 +307,7 @@ export type TransferErrors = {
      */
     409: ProblemDetail;
     /**
-     * Beneficiary account not found or same account
+     * Beneficiary account not found, same account, or Idempotency-Key already used for another request
      */
     422: ProblemDetail;
 };
@@ -300,7 +316,7 @@ export type TransferError = TransferErrors[keyof TransferErrors];
 
 export type TransferResponses = {
     /**
-     * The account with its new balance
+     * The account with its new balance, or as it is now for a replayed request
      */
     200: AccountResponse;
 };

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,15 +46,21 @@ public class AccountController implements AccountControllerDocs {
     @Override
     @PostMapping("/{id}/deposits")
     public AccountResponse deposit(
-            @PathVariable UUID id, @RequestBody DepositRequest request, @AuthenticationPrincipal Jwt jwt) {
-        return accountService.deposit(id, jwt.getSubject(), request.amount());
+            @PathVariable UUID id,
+            @RequestBody DepositRequest request,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+            @AuthenticationPrincipal Jwt jwt) {
+        return accountService.deposit(id, jwt.getSubject(), request.amount(), idempotencyKey);
     }
 
     @Override
     @PostMapping("/{id}/transfers")
     public AccountResponse transfer(
-            @PathVariable UUID id, @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) {
-        return accountService.transfer(id, jwt.getSubject(), request.toIban(), request.amount());
+            @PathVariable UUID id,
+            @RequestBody TransferRequest request,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+            @AuthenticationPrincipal Jwt jwt) {
+        return accountService.transfer(id, jwt.getSubject(), request.toIban(), request.amount(), idempotencyKey);
     }
 
     @Override

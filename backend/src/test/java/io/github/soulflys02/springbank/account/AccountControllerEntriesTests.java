@@ -14,6 +14,7 @@ import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import java.math.BigDecimal;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,8 +50,9 @@ class AccountControllerEntriesTests {
     @Test
     void canRetrieveTheEntriesOfTheirAccount() throws Exception {
         AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Smith");
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"));
-        accountService.transfer(adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("20.00"), UUID.randomUUID());
 
         mockMvc.perform(get("/api/v1/accounts/{id}/entries", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())
@@ -73,9 +75,9 @@ class AccountControllerEntriesTests {
 
     @Test
     void canPageThroughTheEntries() throws Exception {
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("10.00"));
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("20.00"));
-        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.00"));
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("10.00"), UUID.randomUUID());
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("20.00"), UUID.randomUUID());
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("30.00"), UUID.randomUUID());
 
         mockMvc.perform(get("/api/v1/accounts/{id}/entries", adaAccount.id())
                         .param("page", "1")

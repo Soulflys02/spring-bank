@@ -139,10 +139,20 @@
     },
     "/api/v1/accounts/{id}/deposits" : {
       "post" : {
+        "description" : "A request replayed with the same Idempotency-Key is not deposited twice.",
         "operationId" : "deposit",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A UUID chosen by the client, the same for every retry of one operation",
+          "in" : "header",
+          "name" : "Idempotency-Key",
           "required" : true,
           "schema" : {
             "type" : "string",
@@ -168,7 +178,7 @@
                 }
               }
             },
-            "description" : "The account with its new balance"
+            "description" : "The account with its new balance, or as it is now for a replayed request"
           },
           "400" : {
             "content" : {
@@ -178,7 +188,7 @@
                 }
               }
             },
-            "description" : "Invalid amount"
+            "description" : "Invalid amount, or missing or invalid Idempotency-Key header"
           },
           "401" : {
             "description" : "Missing or invalid access token"
@@ -195,6 +205,16 @@
               }
             },
             "description" : "Account not found"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Idempotency-Key already used for another request"
           }
         },
         "summary" : "Deposit money into an account",
@@ -280,10 +300,20 @@
     },
     "/api/v1/accounts/{id}/transfers" : {
       "post" : {
+        "description" : "A request replayed with the same Idempotency-Key is not transferred twice.",
         "operationId" : "transfer",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A UUID chosen by the client, the same for every retry of one operation",
+          "in" : "header",
+          "name" : "Idempotency-Key",
           "required" : true,
           "schema" : {
             "type" : "string",
@@ -309,7 +339,7 @@
                 }
               }
             },
-            "description" : "The account with its new balance"
+            "description" : "The account with its new balance, or as it is now for a replayed request"
           },
           "400" : {
             "content" : {
@@ -319,7 +349,7 @@
                 }
               }
             },
-            "description" : "Invalid amount or IBAN"
+            "description" : "Invalid amount or IBAN, or missing or invalid Idempotency-Key header"
           },
           "401" : {
             "description" : "Missing or invalid access token"
@@ -355,7 +385,7 @@
                 }
               }
             },
-            "description" : "Beneficiary account not found or same account"
+            "description" : "Beneficiary account not found, same account, or Idempotency-Key already used for another request"
           }
         },
         "summary" : "Transfer money to another account",

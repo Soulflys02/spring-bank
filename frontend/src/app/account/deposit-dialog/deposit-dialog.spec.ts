@@ -86,7 +86,11 @@ describe('DepositDialog', () => {
     await submit.click();
     await fixture.whenStable();
 
-    expect(accountApiStub.deposit).toHaveBeenCalledWith(account.id, { amount: 100.5 });
+    expect(accountApiStub.deposit).toHaveBeenCalledWith(
+      account.id,
+      { amount: 100.5 },
+      expect.any(String),
+    );
     expect(fixture.componentInstance.closedResult).toEqual(updatedAccount);
   });
 
@@ -101,7 +105,7 @@ describe('DepositDialog', () => {
     ]);
   });
 
-  it('stays open when the deposit fails and lets the user retry', async () => {
+  it('stays open when the deposit fails and lets the user retry with the same idempotency key', async () => {
     accountApiStub.deposit.mockReturnValueOnce(
       throwError(() => new Error('Internal Server Error')),
     );
@@ -116,6 +120,8 @@ describe('DepositDialog', () => {
     await fixture.whenStable();
 
     expect(accountApiStub.deposit).toHaveBeenCalledTimes(2);
+    const [firstTry, retry] = accountApiStub.deposit.mock.calls;
+    expect(retry).toEqual(firstTry);
     expect(fixture.componentInstance.closedResult).toEqual(updatedAccount);
   });
 
