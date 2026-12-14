@@ -1,11 +1,14 @@
 import { Clipboard } from '@angular/cdk/clipboard';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { resource } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { AccountResponse, PagedModelEntryResponse } from '../../api';
+import { Observable, of } from 'rxjs';
+import { AccountResponse, PagedModelEntryResponse, RenameAccountRequest } from '../../api';
 import { AccountApi } from '../account-api';
 import { AccountDetail } from './account-detail';
 
@@ -13,6 +16,7 @@ describe('AccountDetail', () => {
   let fixture: ComponentFixture<AccountDetail>;
   let loadAccount: (accountId: string) => Promise<AccountResponse>;
   let loadEntries: () => Promise<PagedModelEntryResponse>;
+  let renameAccount: (accountId: string, body: RenameAccountRequest) => Observable<AccountResponse>;
 
   const account: AccountResponse = {
     id: '0193a1b2-0000-7000-8000-000000000001',
@@ -37,6 +41,7 @@ describe('AccountDetail', () => {
         page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
       }),
     );
+    renameAccount = vi.fn(() => of({ ...account, name: 'Holidays' }));
     snackBarStub.open.mockReset();
     dialogStub.open.mockReset();
     TestBed.configureTestingModule({
@@ -48,6 +53,7 @@ describe('AccountDetail', () => {
               resource({ params: accountId, loader: ({ params }) => loadAccount(params) }),
             getEntries: (id: () => string) =>
               resource({ params: () => ({ accountId: id() }), loader: () => loadEntries() }),
+            renameAccount,
           },
         },
         { provide: MatSnackBar, useValue: snackBarStub },
@@ -124,6 +130,22 @@ describe('AccountDetail', () => {
     expect(dialogStub.open.mock.calls[0][1].data).toEqual([account]);
     expect(fixture.nativeElement.textContent).toContain('€1,184.50');
     expect(loadEntries).toHaveBeenCalledTimes(2);
+  });
+
+  it('should rename the account from its page', async () => {
+    await fixture.whenStable();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Rename' }))).click();
+    const nameInput = await loader.getHarness(MatInputHarness);
+    expect(await nameInput.getValue()).toBe('Current account');
+    await nameInput.setValue('Holidays');
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Save' }))).click();
+    await fixture.whenStable();
+
+    expect(renameAccount).toHaveBeenCalledWith(account.id, { name: 'Holidays' });
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Holidays');
+    expect(loadEntries).toHaveBeenCalledTimes(1);
   });
 
   it('should link back to the accounts, even before the account arrives', () => {

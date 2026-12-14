@@ -6,7 +6,7 @@ import { form, FormRoot, FormField } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { AccountResponse, OpenAccountRequest } from '../../api';
 import { AccountApi } from '../account-api';
-import { openAccountSchema } from './open-account-schema';
+import { accountNameSchema } from '../account-name-schema';
 
 @Component({
   imports: [MatDialogModule, MatInputModule, MatButton, FormRoot, FormField],
@@ -17,7 +17,7 @@ export class OpenAccountDialog {
   private readonly accountApi = inject(AccountApi);
   private readonly openAccountModel = signal<OpenAccountRequest>({ name: '' });
   private readonly dialogRef = inject(MatDialogRef<OpenAccountDialog, AccountResponse>);
-  protected readonly openAccountForm = form(this.openAccountModel, openAccountSchema, {
+  protected readonly openAccountForm = form(this.openAccountModel, accountNameSchema, {
     submission: {
       action: async (field) => {
         const name = field().value().name.trim();
