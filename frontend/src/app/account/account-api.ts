@@ -1,4 +1,4 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
   AccountResponse,
@@ -7,6 +7,7 @@ import {
   RenameAccountRequest,
   TransferRequest,
 } from '../api';
+import { HANDLED_ERROR_STATUSES } from '../core/error-interceptor';
 
 @Service()
 export class AccountApi {
@@ -18,7 +19,10 @@ export class AccountApi {
   }
 
   get(accountId: () => string) {
-    return httpResource<AccountResponse>(() => `${this.baseUrl}/${accountId()}`);
+    return httpResource<AccountResponse>(() => ({
+      url: `${this.baseUrl}/${accountId()}`,
+      context: new HttpContext().set(HANDLED_ERROR_STATUSES, [404]),
+    }));
   }
 
   getEntries(accountId: () => string, page: () => number, size: () => number) {
@@ -46,5 +50,9 @@ export class AccountApi {
 
   renameAccount(accountId: string, body: RenameAccountRequest) {
     return this.http.patch<AccountResponse>(`${this.baseUrl}/${accountId}`, body);
+  }
+
+  closeAccount(accountId: string) {
+    return this.http.delete<void>(`${this.baseUrl}/${accountId}`);
   }
 }

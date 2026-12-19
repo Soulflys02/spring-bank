@@ -7,3 +7,12 @@
     )
   );
 }
+
+.close-account {
+  @include mat.menu-overrides(
+    (
+      item-label-text-color: var(--mat-sys-error),
+      item-icon-color: var(--mat-sys-error),
+    )
+  );
+}
