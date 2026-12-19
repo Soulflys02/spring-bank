@@ -20,7 +20,7 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     boolean existsByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
 
-    List<Account> findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAt(String keycloakId);
+    List<Account> findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(String keycloakId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Account> findWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(String keycloakId);
