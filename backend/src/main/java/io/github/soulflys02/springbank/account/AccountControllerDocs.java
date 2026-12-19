@@ -178,4 +178,22 @@ interface AccountControllerDocs {
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
     AccountResponse renameAccount(UUID id, @Valid RenameAccountRequest request, Jwt jwt);
+
+    @Operation(summary = "Close one of the customer's accounts")
+    @ApiResponse(responseCode = "204", description = "The account is closed")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Account not found",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The account balance is not zero, or it is the customer's last open account",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    void closeAccount(UUID id, Jwt jwt);
 }

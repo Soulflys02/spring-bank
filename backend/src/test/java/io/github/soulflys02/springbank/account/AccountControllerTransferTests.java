@@ -89,6 +89,30 @@ class AccountControllerTransferTests {
     }
 
     @Test
+    void canNotTransferToAClosedAccount() throws Exception {
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        AccountResponse savingsAccount = accountService.openAccount(ADA_KEYCLOAK_ID, "Savings account");
+        accountService.closeAccount(savingsAccount.id(), ADA_KEYCLOAK_ID);
+
+        mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID())
+                        .content("""
+                            {
+                                "amount": 100.00,
+                                "toIban": "%s"
+                            }
+                            """.formatted(savingsAccount.iban()))
+                        .with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("Beneficiary account not found."));
+
+        mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(100.00));
+    }
+
+    @Test
     void canNotTransferToTheSameAccount() throws Exception {
         mockMvc.perform(post("/api/v1/accounts/{id}/transfers", adaAccount.id())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -267,8 +291,9 @@ class AccountControllerTransferTests {
                             """.formatted(bobAccount.iban()))
                         .with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value(
-                        "Idempotency-Key already used by another request, which may have succeeded: check the account."));
+                .andExpect(jsonPath("$.detail")
+                        .value("Idempotency-Key already used by another request, which may have succeeded:"
+                                + " check the account."));
 
         mockMvc.perform(get("/api/v1/accounts/{id}", adaAccount.id()).with(client(ADA_KEYCLOAK_ID)))
                 .andExpect(status().isOk())

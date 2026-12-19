@@ -1,9 +1,11 @@
 package io.github.soulflys02.springbank.web;
 
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
+import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
+import io.github.soulflys02.springbank.account.exception.LastAccountException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
@@ -42,6 +44,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccountNotFoundException.class)
     ProblemDetail handleAccountNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Account not found.");
+    }
+
+    @ExceptionHandler(BalanceNotEmptyException.class)
+    ProblemDetail handleBalanceNotEmpty() {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "Cannot close an account whose balance is not zero.");
+    }
+
+    @ExceptionHandler(LastAccountException.class)
+    ProblemDetail handleLastAccount() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Cannot close the last open account.");
     }
 
     @ExceptionHandler(SameAccountTransferException.class)

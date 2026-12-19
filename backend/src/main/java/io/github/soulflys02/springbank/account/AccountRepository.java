@@ -8,32 +8,31 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+/**
+ * The {@code findWithLock…} methods lock the rows they load until the end of the current transaction. Call them
+ * before any other read of the same accounts in the transaction: an account already loaded keeps the balance read
+ * before the lock. Those that lock several accounts always do it in the order of the ids, so that two transactions
+ * cannot deadlock.
+ */
 public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query(value = "SELECT nextval('account_number_seq')", nativeQuery = true)
     long nextAccountNumber();
 
-    boolean existsByIdAndCustomerKeycloakId(UUID id, String keycloakId);
+    boolean existsByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
 
-    List<Account> findAllByCustomerKeycloakIdOrderByCreatedAt(String keycloakId);
+    List<Account> findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAt(String keycloakId);
 
-    Optional<Account> findByIdAndCustomerKeycloakId(UUID id, String keycloakId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Account> findWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(String keycloakId);
+
+    Optional<Account> findByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
 
     @Query("SELECT a.id FROM Account a WHERE a.iban = :iban")
     Optional<UUID> findIdByIban(String iban);
 
-    /**
-     * Loads the account and locks its row ({@code SELECT … FOR UPDATE}) until the end of the current transaction.
-     * Call it before any other read of the account in the transaction: an account already loaded keeps the balance
-     * read before the lock.
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Account findWithLockById(UUID id);
+    List<Account> findWithLockByIdInOrderById(List<UUID> ids);
 
-    /**
-     * Loads the account of this customer and locks its row ({@code SELECT … FOR UPDATE}) until the end of the
-     * current transaction. Call it before any other read of the account in the transaction: an account already
-     * loaded keeps the balance read before the lock.
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Account> findWithLockByIdAndCustomerKeycloakId(UUID id, String keycloakId);
+    Optional<Account> findWithLockByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
 }
