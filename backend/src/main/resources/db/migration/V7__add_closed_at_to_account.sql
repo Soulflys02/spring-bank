@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN closed_at TIMESTAMPTZ;

@@ -4,15 +4,19 @@ import static io.github.soulflys02.springbank.TestData.ADA_KEYCLOAK_ID;
 import static io.github.soulflys02.springbank.TestData.BOB_KEYCLOAK_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyException;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
+import io.github.soulflys02.springbank.account.exception.LastAccountException;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -179,6 +183,35 @@ class AccountServiceTests {
     }
 
     @Test
+    void transferCanBeReplayedAfterTheBeneficiaryAccountIsClosed() {
+        AccountResponse savingsAccount = accountService.openAccount(ADA_KEYCLOAK_ID, "Savings account");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        UUID idempotencyKey = UUID.randomUUID();
+        accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, savingsAccount.iban(), new BigDecimal("20.00"), idempotencyKey);
+        accountService.transfer(
+                savingsAccount.id(), ADA_KEYCLOAK_ID, adaAccount.iban(), new BigDecimal("20.00"), UUID.randomUUID());
+        accountService.closeAccount(savingsAccount.id(), ADA_KEYCLOAK_ID);
+
+        AccountResponse replayed = accountService.transfer(
+                adaAccount.id(), ADA_KEYCLOAK_ID, savingsAccount.iban(), new BigDecimal("20.00"), idempotencyKey);
+
+        assertThat(replayed.balance()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void concurrentClosuresNeverCloseTheLastAccount() throws InterruptedException {
+        AccountResponse savingsAccount = accountService.openAccount(ADA_KEYCLOAK_ID, "Savings account");
+        Runnable adaClosesCurrent = () -> accountService.closeAccount(adaAccount.id(), ADA_KEYCLOAK_ID);
+        Runnable adaClosesSavings = () -> accountService.closeAccount(savingsAccount.id(), ADA_KEYCLOAK_ID);
+
+        List<Throwable> failures = runAtTheSameTime(List.of(adaClosesCurrent, adaClosesSavings));
+
+        assertThat(failures).hasSize(1).hasOnlyElementsOfType(LastAccountException.class);
+        assertThat(accountService.getAccounts(ADA_KEYCLOAK_ID)).hasSize(1);
+    }
+
+    @Test
     void renameDoesNotEraseADepositMadeInTheMeantime() {
         TransactionTemplate renaming = new TransactionTemplate(transactionManager);
         TransactionTemplate depositing = new TransactionTemplate(transactionManager);
@@ -192,7 +225,35 @@ class AccountServiceTests {
         });
 
         assertThat(storedBalance(adaAccount.id())).isEqualByComparingTo("100");
-        assertThat(accountService.getAccount(adaAccount.id(), ADA_KEYCLOAK_ID).name()).isEqualTo("Holidays");
+        assertThat(accountService.getAccount(adaAccount.id(), ADA_KEYCLOAK_ID).name())
+                .isEqualTo("Holidays");
+    }
+
+    @Test
+    void closureOfAnAccountCreditedInTheMeantimeIsRefused() {
+        AccountResponse savingsAccount = accountService.openAccount(ADA_KEYCLOAK_ID, "Savings account");
+        accountService.deposit(adaAccount.id(), ADA_KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        Runnable adaClosesSavings = () -> accountService.closeAccount(savingsAccount.id(), ADA_KEYCLOAK_ID);
+        TransactionTemplate transferring = new TransactionTemplate(transactionManager);
+
+        // The transfer joins this transaction, which stays open until the closure is blocked by its lock.
+        CompletableFuture<Void> closure = transferring.execute(transferringStatus -> {
+            accountService.transfer(
+                    adaAccount.id(),
+                    ADA_KEYCLOAK_ID,
+                    savingsAccount.iban(),
+                    new BigDecimal("100.00"),
+                    UUID.randomUUID());
+            CompletableFuture<Void> blockedClosure = CompletableFuture.runAsync(adaClosesSavings);
+            await().until(() -> jdbcClient
+                    .sql("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)")
+                    .query(Boolean.class)
+                    .single());
+            return blockedClosure;
+        });
+
+        assertThatThrownBy(closure::join).hasCauseInstanceOf(BalanceNotEmptyException.class);
+        assertThat(storedBalance(savingsAccount.id())).isEqualByComparingTo("100");
     }
 
     /** Starts every task at the same moment, waits for all of them, and returns the exceptions they threw. */

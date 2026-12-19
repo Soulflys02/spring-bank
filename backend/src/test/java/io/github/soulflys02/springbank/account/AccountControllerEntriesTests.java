@@ -62,7 +62,7 @@ class AccountControllerEntriesTests {
                 .andExpect(jsonPath("$.content[0].counterpartyIban").value(bobAccount.iban()))
                 .andExpect(jsonPath("$.content[1].type").value("DEPOSIT"))
                 .andExpect(jsonPath("$.content[1].amount").value(100.00))
-                .andExpect(jsonPath("$.content[1]", not(hasKey("counterpartyIban"))))
+                .andExpect(jsonPath("$.content[1]").value(not(hasKey("counterpartyIban"))))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
 
         mockMvc.perform(get("/api/v1/accounts/{id}/entries", bobAccount.id()).with(client(BOB_KEYCLOAK_ID)))

@@ -3,8 +3,10 @@ package io.github.soulflys02.springbank.account;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
+import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
+import io.github.soulflys02.springbank.account.exception.LastAccountException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.Customer;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
@@ -45,9 +47,30 @@ public class AccountService {
     }
 
     @Transactional
+    public void closeAccount(UUID id, String keycloakId) {
+        List<Account> accounts =
+                accountRepository.findWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(keycloakId);
+
+        Account account = accounts.stream()
+                .filter(a -> a.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new AccountNotFoundException(id));
+
+        if (accounts.size() == 1) {
+            throw new LastAccountException(id);
+        }
+
+        if (account.getBalance().compareTo(BigDecimal.ZERO) == 0) {
+            account.close();
+        } else {
+            throw new BalanceNotEmptyException(id);
+        }
+    }
+
+    @Transactional
     public AccountResponse renameAccount(UUID id, String keycloakId, String name) {
         Account account = accountRepository
-                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .findByIdAndCustomerKeycloakIdAndClosedAtIsNull(id, keycloakId)
                 .orElseThrow(() -> new AccountNotFoundException(id));
         account.setName(name);
         return AccountResponse.from(account);
@@ -55,14 +78,14 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(String keycloakId) {
-        return accountRepository.findAllByCustomerKeycloakIdOrderByCreatedAt(keycloakId).stream()
+        return accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAt(keycloakId).stream()
                 .map(AccountResponse::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public Page<EntryResponse> getEntries(UUID accountId, String keycloakId, Pageable pageable) {
-        if (!accountRepository.existsByIdAndCustomerKeycloakId(accountId, keycloakId)) {
+        if (!accountRepository.existsByIdAndCustomerKeycloakIdAndClosedAtIsNull(accountId, keycloakId)) {
             throw new AccountNotFoundException(accountId);
         }
 
@@ -74,7 +97,7 @@ public class AccountService {
     @Transactional(readOnly = true)
     public AccountResponse getAccount(UUID id, String keycloakId) {
         return accountRepository
-                .findByIdAndCustomerKeycloakId(id, keycloakId)
+                .findByIdAndCustomerKeycloakIdAndClosedAtIsNull(id, keycloakId)
                 .map(AccountResponse::from)
                 .orElseThrow(() -> new AccountNotFoundException(id));
     }
@@ -82,7 +105,7 @@ public class AccountService {
     @Transactional
     public AccountResponse deposit(UUID id, String keycloakId, BigDecimal amount, UUID idempotencyKey) {
         Account account = accountRepository
-                .findWithLockByIdAndCustomerKeycloakId(id, keycloakId)
+                .findWithLockByIdAndCustomerKeycloakIdAndClosedAtIsNull(id, keycloakId)
                 .orElseThrow(() -> new AccountNotFoundException(id));
 
         Optional<Entry> existingEntry = entryRepository.findByAccountIdAndIdempotencyKey(id, idempotencyKey);
@@ -100,7 +123,7 @@ public class AccountService {
 
     @Transactional
     public AccountResponse transfer(UUID id, String keycloakId, String toIban, BigDecimal amount, UUID idempotencyKey) {
-        if (!accountRepository.existsByIdAndCustomerKeycloakId(id, keycloakId)) {
+        if (!accountRepository.existsByIdAndCustomerKeycloakIdAndClosedAtIsNull(id, keycloakId)) {
             throw new AccountNotFoundException(id);
         }
 
@@ -110,16 +133,15 @@ public class AccountService {
             throw new SameAccountTransferException(id);
         }
 
-        // Always lock the smaller id first: a transfer A->B and a transfer B->A at the same time cannot deadlock.
-        Account fromAccount;
-        Account toAccount;
-        if (id.compareTo(toId) < 0) {
-            fromAccount = accountRepository.findWithLockById(id);
-            toAccount = accountRepository.findWithLockById(toId);
-        } else {
-            toAccount = accountRepository.findWithLockById(toId);
-            fromAccount = accountRepository.findWithLockById(id);
-        }
+        List<Account> accounts = accountRepository.findWithLockByIdInOrderById(List.of(id, toId));
+        Account fromAccount = accounts.stream()
+                .filter(a -> a.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new AccountNotFoundException(id));
+        Account toAccount = accounts.stream()
+                .filter(a -> a.getId().equals(toId))
+                .findFirst()
+                .orElseThrow(() -> new BeneficiaryNotFoundException(toIban));
 
         Optional<Entry> existingEntry = entryRepository.findByAccountIdAndIdempotencyKey(id, idempotencyKey);
         if (existingEntry.isPresent()) {
@@ -127,6 +149,11 @@ public class AccountService {
                 throw new IdempotencyKeyAlreadyUsedException();
             }
             return AccountResponse.from(fromAccount);
+        }
+
+        // Checked after the replay: a transfer already made stays confirmed once its beneficiary account is closed.
+        if (toAccount.isClosed()) {
+            throw new BeneficiaryNotFoundException(toIban);
         }
 
         fromAccount.debit(amount);

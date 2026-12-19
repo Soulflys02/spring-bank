@@ -94,6 +94,51 @@
       }
     },
     "/api/v1/accounts/{id}" : {
+      "delete" : {
+        "operationId" : "closeAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The account is closed"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The account balance is not zero, or it is the customer's last open account"
+          }
+        },
+        "summary" : "Close one of the customer's accounts",
+        "tags" : [ "Accounts" ]
+      },
       "get" : {
         "operationId" : "getAccount",
         "parameters" : [ {

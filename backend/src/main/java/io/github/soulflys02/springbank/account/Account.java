@@ -32,6 +32,8 @@ public class Account {
     @CreationTimestamp
     private Instant createdAt;
 
+    private Instant closedAt;
+
     public Account(Customer customer, String name, String iban) {
         this.customer = customer;
         this.name = name;
@@ -82,5 +84,13 @@ public class Account {
             throw new InsufficientFundsException();
         }
         this.balance = this.balance.subtract(amount);
+    }
+
+    public boolean isClosed() {
+        return this.closedAt != null;
+    }
+
+    public void close() {
+        this.closedAt = Instant.now();
     }
 }

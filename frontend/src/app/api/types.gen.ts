@@ -142,6 +142,45 @@ export type OpenAccountResponses = {
 
 export type OpenAccountResponse = OpenAccountResponses[keyof OpenAccountResponses];
 
+export type CloseAccountData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/accounts/{id}';
+};
+
+export type CloseAccountErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+    /**
+     * The account balance is not zero, or it is the customer's last open account
+     */
+    409: ProblemDetail;
+};
+
+export type CloseAccountError = CloseAccountErrors[keyof CloseAccountErrors];
+
+export type CloseAccountResponses = {
+    /**
+     * The account is closed
+     */
+    204: void;
+};
+
+export type CloseAccountResponse = CloseAccountResponses[keyof CloseAccountResponses];
+
 export type GetAccountData = {
     body?: never;
     path: {
