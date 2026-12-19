@@ -78,7 +78,9 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(String keycloakId) {
-        return accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAt(keycloakId).stream()
+        return accountRepository
+                .findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(keycloakId)
+                .stream()
                 .map(AccountResponse::from)
                 .toList();
     }
