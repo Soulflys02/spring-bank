@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { MatButtonModule } from '@angular/material/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { AccountApi } from '../account-api';
@@ -18,19 +18,22 @@ import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { DepositButton } from '../deposit-button/deposit-button';
 import { TransferButton } from '../transfer-button/transfer-button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AccountEntries } from '../account-entries/account-entries';
 import { MatInputModule } from '@angular/material/input';
 import { AccountResponse, RenameAccountRequest } from '../../api';
 import { form, FormRoot, FormField } from '@angular/forms/signals';
 import { accountNameSchema } from '../account-name-schema';
 import { firstValueFrom } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { CloseAccountDialog } from '../close-account-dialog/close-account-dialog';
 
 @Component({
   imports: [
-    MatButton,
+    MatButtonModule,
     CurrencyPipe,
     IbanPipe,
     EmptyState,
@@ -44,6 +47,7 @@ import { firstValueFrom } from 'rxjs';
     MatInputModule,
     FormRoot,
     FormField,
+    MatMenuModule,
   ],
   selector: 'app-account-detail',
   styleUrl: './account-detail.scss',
@@ -56,11 +60,13 @@ export class AccountDetail {
   private readonly injector = inject(Injector);
   private readonly clipboard = inject(Clipboard);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
   private readonly renameModel = signal<RenameAccountRequest>({ name: '' });
   protected readonly accountResource = this.accountApi.get(this.id);
   protected readonly isRenaming = signal(false);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
-  private readonly renameButton = viewChild<MatButton>('renameButton');
+  private readonly menuTrigger = viewChild(MatMenuTrigger);
   private readonly entries = viewChild(AccountEntries);
   protected readonly renameForm = form(this.renameModel, accountNameSchema, {
     submission: {
@@ -90,6 +96,24 @@ export class AccountDetail {
     this.entries()!.reload();
   }
 
+  protected openCloseAccount(): void {
+    this.dialog
+      .open<CloseAccountDialog, AccountResponse, boolean>(CloseAccountDialog, {
+        data: this.accountResource.value()!,
+        width: '440px',
+        restoreFocus: false,
+      })
+      .afterClosed()
+      .subscribe((closed) => {
+        if (closed) {
+          this.snackBar.open('Account closed.', 'Close');
+          this.router.navigateByUrl('/');
+        } else {
+          this.menuTrigger()!.focus();
+        }
+      });
+  }
+
   protected openRename(): void {
     this.renameForm().reset({ name: this.accountResource.value()!.name });
     this.isRenaming.set(true);
@@ -98,6 +122,6 @@ export class AccountDetail {
 
   protected closeRename(): void {
     this.isRenaming.set(false);
-    afterNextRender(() => this.renameButton()!.focus(), { injector: this.injector });
+    this.menuTrigger()!.focus();
   }
 }

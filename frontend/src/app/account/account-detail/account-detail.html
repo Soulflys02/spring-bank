@@ -27,17 +27,32 @@
           </div>
         </form>
       } @else {
-        <div class="flex items-center gap-2">
-          <h1>{{ account.name }}</h1>
-          <button #renameButton matButton type="button" (click)="openRename()">
-            <mat-icon fontIcon="edit" />
-            Rename
-          </button>
-        </div>
+        <h1>{{ account.name }}</h1>
       }
       <div class="flex gap-2">
         <app-deposit-button [account]="account" (deposited)="refreshAfterOperation($event)" />
         <app-transfer-button [accounts]="[account]" (transferred)="refreshAfterOperation($event)" />
+        <button matIconButton [matMenuTriggerFor]="accountActions" aria-label="Account actions">
+          <mat-icon fontIcon="more_vert" />
+        </button>
+        <mat-menu #accountActions="matMenu">
+          <button mat-menu-item (click)="openRename()">
+            <mat-icon fontIcon="edit" />
+            Rename
+          </button>
+          <button
+            mat-menu-item
+            class="close-account"
+            (click)="openCloseAccount()"
+            [disabled]="account.balance !== 0"
+          >
+            <mat-icon fontIcon="close" />
+            Close account
+            @if (account.balance !== 0) {
+              <small class="block">The balance must be zero.</small>
+            }
+          </button>
+        </mat-menu>
       </div>
     </div>
     <div class="flex flex-wrap gap-4">
@@ -73,6 +88,12 @@
       <app-skeleton class="h-36 grow-2 basis-80" />
       <app-skeleton class="h-36 grow basis-60" />
     </div>
+  } @else if (accountResource.statusCode() === 404) {
+    <app-empty-state
+      icon="search_off"
+      heading="Account not found."
+      description="It does not exist, or it has been closed."
+    />
   } @else if (accountResource.error()) {
     <app-empty-state
       variant="error"

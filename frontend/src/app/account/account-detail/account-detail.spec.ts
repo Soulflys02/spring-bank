@@ -5,8 +5,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatInputHarness } from '@angular/material/input/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { AccountResponse, PagedModelEntryResponse, RenameAccountRequest } from '../../api';
 import { AccountApi } from '../account-api';
@@ -15,6 +16,7 @@ import { AccountDetail } from './account-detail';
 describe('AccountDetail', () => {
   let fixture: ComponentFixture<AccountDetail>;
   let loadAccount: (accountId: string) => Promise<AccountResponse>;
+  let statusCode: number | undefined;
   let loadEntries: () => Promise<PagedModelEntryResponse>;
   let renameAccount: (accountId: string, body: RenameAccountRequest) => Observable<AccountResponse>;
 
@@ -35,6 +37,7 @@ describe('AccountDetail', () => {
   beforeEach(() => {
     loadAccount = (accountId) =>
       accountId === account.id ? Promise.resolve(account) : Promise.reject(new Error('Not Found'));
+    statusCode = undefined;
     loadEntries = vi.fn(() =>
       Promise.resolve({
         content: [],
@@ -50,7 +53,10 @@ describe('AccountDetail', () => {
           provide: AccountApi,
           useValue: {
             get: (accountId: () => string) =>
-              resource({ params: accountId, loader: ({ params }) => loadAccount(params) }),
+              Object.assign(
+                resource({ params: accountId, loader: ({ params }) => loadAccount(params) }),
+                { statusCode: () => statusCode },
+              ),
             getEntries: (id: () => string) =>
               resource({ params: () => ({ accountId: id() }), loader: () => loadEntries() }),
             renameAccount,
@@ -86,6 +92,14 @@ describe('AccountDetail', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Your account could not be loaded.');
+  });
+
+  it('should say that the account does not exist', async () => {
+    loadAccount = () => Promise.reject(new Error('Not Found'));
+    statusCode = 404;
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Account not found.');
   });
 
   it('should load the account again on retry', async () => {
@@ -136,7 +150,7 @@ describe('AccountDetail', () => {
     await fixture.whenStable();
     const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    await (await loader.getHarness(MatButtonHarness.with({ text: 'Rename' }))).click();
+    await (await loader.getHarness(MatMenuHarness)).clickItem({ text: 'Rename' });
     const nameInput = await loader.getHarness(MatInputHarness);
     expect(await nameInput.getValue()).toBe('Current account');
     await nameInput.setValue('Holidays');
@@ -146,6 +160,19 @@ describe('AccountDetail', () => {
     expect(renameAccount).toHaveBeenCalledWith(account.id, { name: 'Holidays' });
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Holidays');
     expect(loadEntries).toHaveBeenCalledTimes(1);
+  });
+
+  it('should go back to the accounts and confirm it once the account is closed', async () => {
+    loadAccount = () => Promise.resolve({ ...account, balance: 0 });
+    dialogStub.open.mockReturnValue({ afterClosed: () => of(true) });
+    const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    await fixture.whenStable();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    await (await loader.getHarness(MatMenuHarness)).clickItem({ text: 'Close account' });
+
+    expect(snackBarStub.open).toHaveBeenCalledWith('Account closed.', 'Close');
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('should link back to the accounts, even before the account arrives', () => {

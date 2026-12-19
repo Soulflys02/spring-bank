@@ -1,0 +1,13 @@
+<h2 mat-dialog-title>Close account</h2>
+<mat-dialog-content>
+  <p>
+    <strong>{{ account.name }}</strong> will be closed. You will no longer see it or its operations,
+    and you cannot reopen it.
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close>Cancel</button>
+  <button matButton="filled" [disabled]="isClosing()" (click)="closeAccount()">
+    Close account
+  </button>
+</mat-dialog-actions>

@@ -2,6 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccountResponse, PagedModelEntryResponse } from '../api';
+import { HANDLED_ERROR_STATUSES } from '../core/error-interceptor';
 import { AccountApi } from './account-api';
 import { firstValueFrom } from 'rxjs';
 
@@ -131,15 +132,28 @@ describe('AccountApi', () => {
     expect(await renamePromise).toEqual(renamedAccount);
   });
 
+  it('should close the account', async () => {
+    const closePromise = firstValueFrom(service.closeAccount(accounts[0].id));
+
+    httpTesting
+      .expectOne({ method: 'DELETE', url: `/api/v1/accounts/${accounts[0].id}` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+
+    await closePromise;
+  });
+
   it('should get the account with the given id', async () => {
     const accountResource = TestBed.runInInjectionContext(() => service.get(() => accounts[0].id));
     TestBed.tick();
 
-    httpTesting
-      .expectOne({ method: 'GET', url: `/api/v1/accounts/${accounts[0].id}` })
-      .flush(accounts[0]);
+    const req = httpTesting.expectOne({
+      method: 'GET',
+      url: `/api/v1/accounts/${accounts[0].id}`,
+    });
+    req.flush(accounts[0]);
     await TestBed.inject(ApplicationRef).whenStable();
 
+    expect(req.request.context.get(HANDLED_ERROR_STATUSES)).toEqual([404]);
     expect(accountResource.value()).toEqual(accounts[0]);
   });
 
