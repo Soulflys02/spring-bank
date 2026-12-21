@@ -1,0 +1,77 @@
+<section class="flex flex-col gap-4" [attr.aria-busy]="customerResource.isLoading()">
+  <a matButton routerLink="/" class="-ml-3 self-start">
+    <mat-icon fontIcon="chevron_left" />
+    Your accounts
+  </a>
+  <h1>My profile</h1>
+  @if (customerResource.hasValue()) {
+    @let customer = customerResource.value();
+    <mat-card appearance="outlined" class="gap-2">
+      <mat-card-header>
+        <mat-card-title>Personal details</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+            <dt>First name</dt>
+            <dd>{{ customer.firstName }}</dd>
+            <dt>Last name</dt>
+            <dd>{{ customer.lastName }}</dd>
+            <dt>Email</dt>
+            <dd>{{ customer.email }}</dd>
+          </dl>
+          <button matButton="outlined" (click)="editProfile()">Edit my details</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined" class="gap-2">
+      <mat-card-header>
+        <mat-card-title>Password</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <p>You will be redirected to a secure page.</p>
+          <button matButton="outlined" (click)="changePassword()">Change password</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else if (customerResource.isLoading()) {
+    <mat-card appearance="outlined" class="gap-2">
+      <mat-card-header>
+        <app-skeleton class="h-7 w-40" />
+      </mat-card-header>
+      <mat-card-content>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <app-skeleton class="h-5 w-64" />
+            <app-skeleton class="h-5 w-64" />
+            <app-skeleton class="h-5 w-64" />
+          </div>
+          <app-skeleton class="h-9 w-36" />
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined" class="gap-2">
+      <mat-card-header>
+        <app-skeleton class="h-7 w-24" />
+      </mat-card-header>
+      <mat-card-content>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <app-skeleton class="h-5 w-64" />
+          <app-skeleton class="h-9 w-40" />
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else if (customerResource.error()) {
+    <app-empty-state
+      variant="error"
+      icon="error"
+      heading="Your profile could not be loaded."
+      description="Check your connection and try again."
+    >
+      <button matButton="outlined" data-testid="retry" (click)="customerResource.reload()">
+        Retry
+      </button>
+    </app-empty-state>
+  }
+</section>

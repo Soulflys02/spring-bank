@@ -1,21 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import type { Mock } from 'vitest';
 import { CustomerLayout } from './customer-layout';
 
 describe('CustomerLayout', () => {
-  let keycloak: { tokenParsed: { name: string }; logout: Mock; accountManagement: Mock };
+  let keycloak: { tokenParsed: { name: string }; logout: Mock };
   let fixture: ComponentFixture<CustomerLayout>;
 
   beforeEach(async () => {
     keycloak = {
       tokenParsed: { name: 'Client Test' },
       logout: vi.fn(),
-      accountManagement: vi.fn(),
     };
     await TestBed.configureTestingModule({
       imports: [CustomerLayout],
-      providers: [{ provide: Keycloak, useValue: keycloak }],
+      providers: [provideRouter([]), { provide: Keycloak, useValue: keycloak }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CustomerLayout);
@@ -32,9 +32,8 @@ describe('CustomerLayout', () => {
     expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
   });
 
-  it('should open the profile in Keycloak', () => {
-    fixture.nativeElement.querySelector('[data-testid="profile"]').click();
-
-    expect(keycloak.accountManagement).toHaveBeenCalled();
+  it('should link to the profile', () => {
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/profile"]');
+    expect(link.textContent).toContain('My profile');
   });
 });

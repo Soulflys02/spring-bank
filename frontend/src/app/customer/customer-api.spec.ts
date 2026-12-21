@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CustomerApi } from './customer-api';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -47,5 +48,15 @@ describe('CustomerApi', () => {
 
     expect(req.request.body).toBeNull();
     expect(await createPromise).toEqual(customer);
+  });
+
+  it('should load the profile of the current customer', async () => {
+    const profileResource = TestBed.runInInjectionContext(() => service.profile());
+    TestBed.tick();
+
+    httpTesting.expectOne({ method: 'GET', url: '/api/v1/customers/me' }).flush(customer);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(profileResource.value()).toEqual(customer);
   });
 });
