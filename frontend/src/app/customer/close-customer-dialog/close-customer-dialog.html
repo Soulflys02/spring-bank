@@ -1,0 +1,13 @@
+<h2 mat-dialog-title>Close my customer account</h2>
+<mat-dialog-content>
+  <p>
+    Your customer account and all your bank accounts will be closed. You will no longer be able to
+    sign in, and you cannot undo this.
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close>Cancel</button>
+  <button matButton="filled" (click)="close()" [disabled]="isClosing()">
+    Close my customer account
+  </button>
+</mat-dialog-actions>
