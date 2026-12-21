@@ -59,4 +59,12 @@ describe('CustomerApi', () => {
 
     expect(profileResource.value()).toEqual(customer);
   });
+
+  it('should close the current customer', async () => {
+    const closePromise = firstValueFrom(service.close());
+
+    httpTesting.expectOne({ method: 'DELETE', url: '/api/v1/customers/me' }).flush(null);
+
+    expect(await closePromise).toBeNull();
+  });
 });

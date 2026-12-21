@@ -1,0 +1,13 @@
+<mat-toolbar>
+  <span>Spring Bank</span>
+</mat-toolbar>
+<main class="mx-auto max-w-7xl p-6">
+  <h1 class="sr-only">Customer account closed</h1>
+  <app-empty-state
+    icon="check"
+    heading="Your customer account is closed."
+    description="Your bank accounts are closed too. We keep your data for the legal period of 5 years, then we delete it."
+  >
+    <button matButton="filled" (click)="signIn()">Back to sign in</button>
+  </app-empty-state>
+</main>

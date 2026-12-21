@@ -35,6 +35,29 @@
         </div>
       </mat-card-content>
     </mat-card>
+    <mat-card appearance="outlined" class="gap-2">
+      <mat-card-header>
+        <mat-card-title>Close my customer account</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <p>All your accounts will be closed and you will no longer be able to sign in.</p>
+            @if (hasMoney()) {
+              <p class="text-error">The balance of all your accounts must be zero.</p>
+            }
+          </div>
+          <button
+            matButton="filled"
+            class="close-customer"
+            (click)="openCloseCustomer()"
+            [disabled]="!accountsResource.hasValue() || hasMoney()"
+          >
+            Close my customer account
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
   } @else if (customerResource.isLoading()) {
     <mat-card appearance="outlined" class="gap-2">
       <mat-card-header>

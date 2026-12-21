@@ -22,4 +22,8 @@ export class CustomerApi {
   profile() {
     return httpResource<CustomerResponse>(() => `${this.baseUrl}/me`);
   }
+
+  close() {
+    return this.http.delete<void>(`${this.baseUrl}/me`);
+  }
 }
