@@ -59,6 +59,8 @@ Test accounts:
 | `client` | `client` | `client` |
 | `backoffice` | `backoffice` | `backoffice`, `client` |
 
+When a customer closes their account, the backend deletes their Keycloak user through the Admin REST API, as the `spring-bank-back` client (a service account with the `manage-users` role and the `kc-admin-api` client scope, which Keycloak requires for the Admin REST API). Its local development secret is in the realm file and is the default in `application.yaml`; set `KEYCLOAK_BACK_CLIENT_SECRET` to use another one.
+
 After changing the realm in the admin console, export it back into the repository and commit the file:
 
 ```bash

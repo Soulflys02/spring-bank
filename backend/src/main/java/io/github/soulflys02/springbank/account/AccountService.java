@@ -3,7 +3,6 @@ package io.github.soulflys02.springbank.account;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
-import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
 import io.github.soulflys02.springbank.account.exception.LastAccountException;
@@ -40,7 +39,7 @@ public class AccountService {
     @Transactional
     public AccountResponse openAccount(String keycloakId, String name) {
         Customer customer = customerRepository
-                .findByKeycloakId(keycloakId)
+                .findByKeycloakIdAndClosedAtIsNull(keycloakId)
                 .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
         String iban = IbanGenerator.generate(BANK_CODE, accountRepository.nextAccountNumber());
         return AccountResponse.from(accountRepository.save(new Account(customer, name, iban)));
@@ -49,7 +48,7 @@ public class AccountService {
     @Transactional
     public void closeAccount(UUID id, String keycloakId) {
         List<Account> accounts =
-                accountRepository.findWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(keycloakId);
+                accountRepository.findAllWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(keycloakId);
 
         Account account = accounts.stream()
                 .filter(a -> a.getId().equals(id))
@@ -60,11 +59,23 @@ public class AccountService {
             throw new LastAccountException(id);
         }
 
-        if (account.getBalance().compareTo(BigDecimal.ZERO) == 0) {
+        account.close();
+    }
+
+    @Transactional
+    public void closeAllAccounts(String keycloakId) {
+        List<Account> accounts =
+                accountRepository.findAllWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(keycloakId);
+
+        for (Account account : accounts) {
             account.close();
-        } else {
-            throw new BalanceNotEmptyException(id);
         }
+    }
+
+    @Transactional
+    public void deleteAllAccounts(UUID customerId) {
+        entryRepository.deleteAllByAccountCustomerId(customerId);
+        accountRepository.deleteAllByCustomerId(customerId);
     }
 
     @Transactional
@@ -135,7 +146,7 @@ public class AccountService {
             throw new SameAccountTransferException(id);
         }
 
-        List<Account> accounts = accountRepository.findWithLockByIdInOrderById(List.of(id, toId));
+        List<Account> accounts = accountRepository.findAllWithLockByIdInOrderById(List.of(id, toId));
         Account fromAccount = accounts.stream()
                 .filter(a -> a.getId().equals(id))
                 .findFirst()

@@ -1,9 +1,13 @@
 package io.github.soulflys02.springbank.customer;
 
+import static io.github.soulflys02.springbank.TestData.BOB_KEYCLOAK_ID;
 import static io.github.soulflys02.springbank.TestTokens.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -15,14 +19,22 @@ import io.github.soulflys02.springbank.TestData;
 import io.github.soulflys02.springbank.TestcontainersConfiguration;
 import io.github.soulflys02.springbank.account.Account;
 import io.github.soulflys02.springbank.account.AccountRepository;
+import io.github.soulflys02.springbank.account.AccountService;
+import io.github.soulflys02.springbank.account.EntryRepository;
+import io.github.soulflys02.springbank.account.dto.AccountResponse;
+import java.math.BigDecimal;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -40,7 +52,16 @@ class CustomerControllerTests {
     private AccountRepository accountRepository;
 
     @Autowired
+    private AccountService accountService;
+
+    @Autowired
+    private EntryRepository entryRepository;
+
+    @Autowired
     private TestData testData;
+
+    @MockitoBean
+    private KeycloakUsers keycloakUsers;
 
     @BeforeEach
     void emptyTables() {
@@ -56,7 +77,8 @@ class CustomerControllerTests {
                 .andExpect(jsonPath("$.lastName").value("Lovelace"))
                 .andExpect(jsonPath("$.email").value("Ada.Lovelace@spring-bank.test"));
 
-        assertThat(customerRepository.findByKeycloakId(KEYCLOAK_ID)).isPresent();
+        assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
+                .isPresent();
         assertThat(customerRepository.count()).isEqualTo(1);
         assertThat(accountRepository.count()).isEqualTo(1);
 
@@ -104,7 +126,7 @@ class CustomerControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lastName").value("King"));
 
-        assertThat(customerRepository.findByKeycloakId(KEYCLOAK_ID))
+        assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
                 .hasValueSatisfying(
                         customer -> assertThat(customer.getLastName()).isEqualTo("King"));
     }
@@ -114,5 +136,86 @@ class CustomerControllerTests {
         mockMvc.perform(post("/api/v1/customers").with(jwt())).andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/v1/customers/me").with(jwt())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void closesTheCustomerAndAllTheirAccountsButKeepsTheirData() throws Exception {
+        AccountResponse currentAccount = testData.openAccountFor(KEYCLOAK_ID, "Ada", "Lovelace");
+        accountService.openAccount(KEYCLOAK_ID, "Savings account");
+        AccountResponse bobAccount = testData.openAccountFor(BOB_KEYCLOAK_ID, "Bob", "Martin");
+        accountService.deposit(currentAccount.id(), KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+        accountService.transfer(
+                currentAccount.id(), KEYCLOAK_ID, bobAccount.iban(), new BigDecimal("100.00"), UUID.randomUUID());
+
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNoContent());
+
+        assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
+                .isEmpty();
+        assertThat(customerRepository.existsByKeycloakId(KEYCLOAK_ID)).isTrue();
+        assertThat(accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(KEYCLOAK_ID))
+                .isEmpty();
+        assertThat(accountRepository.count()).isEqualTo(3);
+        assertThat(entryRepository.findAllByAccountIdOrderByCreatedAtDescIdDesc(
+                        currentAccount.id(), Pageable.unpaged()))
+                .hasSize(2);
+        verify(keycloakUsers).delete(KEYCLOAK_ID);
+    }
+
+    @Test
+    void closesNothingWhenAnAccountStillHasMoney() throws Exception {
+        testData.openAccountFor(KEYCLOAK_ID, "Ada", "Lovelace");
+        AccountResponse savingsAccount = accountService.openAccount(KEYCLOAK_ID, "Savings account");
+        accountService.deposit(savingsAccount.id(), KEYCLOAK_ID, new BigDecimal("100.00"), UUID.randomUUID());
+
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Cannot close an account whose balance is not zero."));
+
+        assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
+                .isPresent();
+        assertThat(accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(KEYCLOAK_ID))
+                .hasSize(2);
+    }
+
+    @Test
+    void closedCustomerIsNotFoundWithTheirStillValidToken() throws Exception {
+        testData.openAccountFor(KEYCLOAK_ID, "Ada", "Lovelace");
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Customer not found."));
+        mockMvc.perform(post("/api/v1/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "Savings account"
+                            }
+                            """)
+                        .with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Customer not found."));
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Customer not found."));
+    }
+
+    @Test
+    void closesNothingWhenKeycloakFails() throws Exception {
+        testData.openAccountFor(KEYCLOAK_ID, "Ada", "Lovelace");
+        doThrow(new ResourceAccessException("Keycloak is down"))
+                .when(keycloakUsers)
+                .delete(KEYCLOAK_ID);
+
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("An unexpected error occurred."));
+
+        assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
+                .isPresent();
+        assertThat(accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(KEYCLOAK_ID))
+                .hasSize(1);
     }
 }

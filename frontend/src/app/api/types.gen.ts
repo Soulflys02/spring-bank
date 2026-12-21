@@ -438,6 +438,43 @@ export type CreateResponses = {
 
 export type CreateResponse = CreateResponses[keyof CreateResponses];
 
+export type CloseData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/customers/me';
+};
+
+export type CloseErrors = {
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * The user is not a customer, or the customer is already closed
+     */
+    404: ProblemDetail;
+    /**
+     * The balance of an account is not zero
+     */
+    409: ProblemDetail;
+};
+
+export type CloseError = CloseErrors[keyof CloseErrors];
+
+export type CloseResponses = {
+    /**
+     * The customer is closed and can no longer sign in
+     */
+    204: void;
+};
+
+export type CloseResponse = CloseResponses[keyof CloseResponses];
+
 export type MeData = {
     body?: never;
     path?: never;

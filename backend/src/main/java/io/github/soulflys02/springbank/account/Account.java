@@ -1,5 +1,6 @@
 package io.github.soulflys02.springbank.account;
 
+import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyException;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
 import io.github.soulflys02.springbank.customer.Customer;
 import jakarta.persistence.Entity;
@@ -90,7 +91,16 @@ public class Account {
         return this.closedAt != null;
     }
 
+    /**
+     * Closes the account. The caller locks it first (see {@link AccountRepository}), so that no credit can land on it
+     * between the balance check and the commit.
+     *
+     * @throws BalanceNotEmptyException if the balance is not zero
+     */
     public void close() {
+        if (this.balance.compareTo(BigDecimal.ZERO) != 0) {
+            throw new BalanceNotEmptyException(id);
+        }
         this.closedAt = Instant.now();
     }
 }

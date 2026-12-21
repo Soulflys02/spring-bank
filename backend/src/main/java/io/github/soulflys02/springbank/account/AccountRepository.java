@@ -9,10 +9,10 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /**
- * The {@code findWithLock…} methods lock the rows they load until the end of the current transaction. Call them
- * before any other read of the same accounts in the transaction: an account already loaded keeps the balance read
- * before the lock. Those that lock several accounts always do it in the order of the ids, so that two transactions
- * cannot deadlock.
+ * The {@code findWithLock…} and {@code findAllWithLock…} methods lock the rows they load until the end of the current
+ * transaction. Call them before any other read of the same accounts in the transaction: an account already loaded keeps
+ * the balance read before the lock. Those that lock several accounts always do it in the order of the ids, so that two
+ * transactions cannot deadlock.
  */
 public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query(value = "SELECT nextval('account_number_seq')", nativeQuery = true)
@@ -23,7 +23,7 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     List<Account> findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(String keycloakId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Account> findWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(String keycloakId);
+    List<Account> findAllWithLockByCustomerKeycloakIdAndClosedAtIsNullOrderById(String keycloakId);
 
     Optional<Account> findByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
 
@@ -31,8 +31,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     Optional<UUID> findIdByIban(String iban);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Account> findWithLockByIdInOrderById(List<UUID> ids);
+    List<Account> findAllWithLockByIdInOrderById(List<UUID> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findWithLockByIdAndCustomerKeycloakIdAndClosedAtIsNull(UUID id, String keycloakId);
+
+    void deleteAllByCustomerId(UUID customerId);
 }

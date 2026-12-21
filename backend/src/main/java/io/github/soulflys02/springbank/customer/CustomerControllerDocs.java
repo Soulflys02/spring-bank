@@ -34,4 +34,22 @@ interface CustomerControllerDocs {
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<CustomerResponse> create(Jwt jwt);
+
+    @Operation(summary = "Close the current customer and all their accounts")
+    @ApiResponse(responseCode = "204", description = "The customer is closed and can no longer sign in")
+    @ApiResponse(
+            responseCode = "404",
+            description = "The user is not a customer, or the customer is already closed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The balance of an account is not zero",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    void close(Jwt jwt);
 }
