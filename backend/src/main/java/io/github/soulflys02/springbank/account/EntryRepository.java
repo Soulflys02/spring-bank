@@ -11,4 +11,6 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
     Page<Entry> findAllByAccountIdOrderByCreatedAtDescIdDesc(UUID accountId, Pageable pageable);
 
     Optional<Entry> findByAccountIdAndIdempotencyKey(UUID accountId, UUID idempotencyKey);
+
+    void deleteAllByAccountCustomerId(UUID customerId);
 }

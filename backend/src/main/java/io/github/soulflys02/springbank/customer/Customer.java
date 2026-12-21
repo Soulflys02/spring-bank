@@ -6,10 +6,13 @@ import jakarta.persistence.Id;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
+// Writes only the changed columns, so that a profile update cannot undo a concurrent closure
 @Entity
+@DynamicUpdate
 public class Customer {
     @Id
     @GeneratedValue
@@ -26,6 +29,8 @@ public class Customer {
 
     @UpdateTimestamp
     private Instant updatedAt;
+
+    private Instant closedAt;
 
     public Customer(String keycloakId, String firstName, String lastName, String email) {
         this.keycloakId = keycloakId;
@@ -56,5 +61,9 @@ public class Customer {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
+    }
+
+    public void close() {
+        this.closedAt = Instant.now();
     }
 }

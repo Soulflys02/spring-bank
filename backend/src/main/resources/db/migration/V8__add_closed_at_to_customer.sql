@@ -1,0 +1,1 @@
+ALTER TABLE customer ADD COLUMN closed_at TIMESTAMPTZ;

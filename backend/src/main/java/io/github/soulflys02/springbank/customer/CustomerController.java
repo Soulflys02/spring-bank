@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,5 +42,12 @@ public class CustomerController implements CustomerControllerDocs {
                 jwt.getClaimAsString("family_name"),
                 jwt.getClaimAsString("email"));
         return ResponseEntity.created(URI.create("/api/v1/customers/me")).body(CustomerResponse.from(customer));
+    }
+
+    @Override
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void close(@AuthenticationPrincipal Jwt jwt) {
+        customerService.close(jwt.getSubject());
     }
 }

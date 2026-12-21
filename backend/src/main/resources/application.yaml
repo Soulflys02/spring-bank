@@ -3,10 +3,26 @@ spring:
     name: spring-bank
   docker:
     compose:
-      # compose.yaml est à la racine du dépôt, partagé par le back et le front
+      # compose.yaml is at the root of the repository, shared by the back and the front
       file: ../compose.yaml
+  http:
+    clients:
+      # Timeouts of the RestClient calling the Keycloak Admin REST API
+      connect-timeout: 2s
+      read-timeout: 5s
   security:
     oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: spring-bank-back
+            # Dev secret, the same as in keycloak/spring-bank-realm.json: the variable replaces it outside local
+            client-secret: ${KEYCLOAK_BACK_CLIENT_SECRET:JeabZyJvCM9WGycIHRfHLloM3zxJcZqimpA4lTG5AbbJwDTmV7A2XFx65Z3QEF8hK6Q6mUqjQGsiZeHVGHVsde}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            # token-uri rather than issuer-uri, which would call Keycloak at startup
+            token-uri: http://localhost:8081/realms/spring-bank/protocol/openid-connect/token
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/spring-bank
@@ -14,6 +30,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+spring-bank:
+  keycloak:
+    admin-url: http://localhost:8081/admin/realms/spring-bank
 
 springdoc:
   api-docs:
