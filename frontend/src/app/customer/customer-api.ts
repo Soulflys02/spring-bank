@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CustomerResponse } from '../api';
@@ -17,5 +17,9 @@ export class CustomerApi {
 
   create(): Observable<CustomerResponse> {
     return this.http.post<CustomerResponse>(this.baseUrl, null);
+  }
+
+  profile() {
+    return httpResource<CustomerResponse>(() => `${this.baseUrl}/me`);
   }
 }
