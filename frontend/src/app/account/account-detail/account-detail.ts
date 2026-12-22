@@ -100,7 +100,6 @@ export class AccountDetail {
     this.dialog
       .open<CloseAccountDialog, AccountResponse, boolean>(CloseAccountDialog, {
         data: this.accountResource.value()!,
-        width: '440px',
         restoreFocus: false,
       })
       .afterClosed()

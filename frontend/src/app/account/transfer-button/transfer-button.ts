@@ -22,7 +22,6 @@ export class TransferButton {
     this.dialog
       .open<TransferDialog, AccountResponse[], AccountResponse>(TransferDialog, {
         data: this.accounts(),
-        width: '440px',
       })
       .afterClosed()
       .subscribe((updatedFromAccount) => {

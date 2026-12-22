@@ -183,7 +183,7 @@ describe('AccountList', () => {
     fixture.nativeElement.querySelector('[data-testid="new-account"]').click();
     await fixture.whenStable();
 
-    expect(dialogStub.open).toHaveBeenCalledWith(OpenAccountDialog, expect.anything());
+    expect(dialogStub.open).toHaveBeenCalledWith(OpenAccountDialog);
   });
 
   it('should show the new account at the end of the list and confirm it', async () => {

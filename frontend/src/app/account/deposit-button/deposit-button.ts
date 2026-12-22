@@ -20,7 +20,6 @@ export class DepositButton {
     this.dialog
       .open<DepositDialog, AccountResponse, AccountResponse>(DepositDialog, {
         data: this.account(),
-        width: '440px',
       })
       .afterClosed()
       .subscribe((updatedAccount) => {
