@@ -5,13 +5,18 @@ import io.github.soulflys02.springbank.account.dto.EntryResponse;
 import io.github.soulflys02.springbank.account.exception.AccountNotFoundException;
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
+import io.github.soulflys02.springbank.account.exception.InvalidPeriodException;
 import io.github.soulflys02.springbank.account.exception.LastAccountException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.Customer;
 import io.github.soulflys02.springbank.customer.CustomerNotFoundException;
 import io.github.soulflys02.springbank.customer.CustomerRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -22,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
     private static final String BANK_CODE = "999";
+    private static final ZoneId ZONE = ZoneId.of("Europe/Luxembourg");
 
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
@@ -105,6 +111,40 @@ public class AccountService {
         return entryRepository
                 .findAllByAccountIdOrderByCreatedAtDescIdDesc(accountId, pageable)
                 .map(EntryResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public String exportEntries(UUID accountId, String keycloakId, LocalDate from, LocalDate to) {
+        if (!accountRepository.existsByIdAndCustomerKeycloakIdAndClosedAtIsNull(accountId, keycloakId)) {
+            throw new AccountNotFoundException(accountId);
+        }
+
+        if (from.isAfter(to)) {
+            throw new InvalidPeriodException(from, to);
+        }
+
+        Instant start = from.atStartOfDay(ZONE).toInstant();
+        Instant end = to.plusDays(1).atStartOfDay(ZONE).toInstant();
+        BigDecimal balance = entryRepository.sumAmountBefore(accountId, start);
+        List<Entry> entries = entryRepository.findAllInPeriod(accountId, start, end);
+
+        StringBuilder csv = new StringBuilder("Date;Type;Counterparty IBAN;Amount;Balance\r\n");
+
+        for (Entry entry : entries) {
+            balance = balance.add(entry.getAmount());
+            csv.append(entry.getCreatedAt().atZone(ZONE).toLocalDate())
+                    .append(";")
+                    .append(entry.getType())
+                    .append(";")
+                    .append(Objects.requireNonNullElse(entry.getCounterpartyIban(), ""))
+                    .append(";")
+                    .append(entry.getAmount())
+                    .append(";")
+                    .append(balance)
+                    .append("\r\n");
+        }
+
+        return csv.toString();
     }
 
     @Transactional(readOnly = true)

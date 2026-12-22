@@ -5,6 +5,7 @@ import io.github.soulflys02.springbank.account.exception.BalanceNotEmptyExceptio
 import io.github.soulflys02.springbank.account.exception.BeneficiaryNotFoundException;
 import io.github.soulflys02.springbank.account.exception.IdempotencyKeyAlreadyUsedException;
 import io.github.soulflys02.springbank.account.exception.InsufficientFundsException;
+import io.github.soulflys02.springbank.account.exception.InvalidPeriodException;
 import io.github.soulflys02.springbank.account.exception.LastAccountException;
 import io.github.soulflys02.springbank.account.exception.SameAccountTransferException;
 import io.github.soulflys02.springbank.customer.CustomerAlreadyExistsException;
@@ -66,6 +67,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BeneficiaryNotFoundException.class)
     ProblemDetail handleBeneficiaryNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Beneficiary account not found.");
+    }
+
+    @ExceptionHandler(InvalidPeriodException.class)
+    ProblemDetail handleInvalidPeriod() {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Invalid period: 'from' date is after 'to' date.");
     }
 
     @ExceptionHandler(IdempotencyKeyAlreadyUsedException.class)
