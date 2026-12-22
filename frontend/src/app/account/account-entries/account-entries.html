@@ -1,4 +1,10 @@
-<h2 id="entries-title">Account's operations</h2>
+<div class="-mr-3 flex flex-wrap items-center justify-between gap-4">
+  <h2 id="entries-title">Account's operations</h2>
+  <button matButton (click)="openExportDialog()">
+    <mat-icon fontIcon="download" />
+    Export
+  </button>
+</div>
 @if (entriesResource.error()) {
   <app-empty-state
     variant="error"

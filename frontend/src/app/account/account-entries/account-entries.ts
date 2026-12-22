@@ -9,6 +9,8 @@ import { MatIcon } from '@angular/material/icon';
 import { IbanPipe } from '../iban-pipe';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatDialog } from '@angular/material/dialog';
+import { ExportEntriesDialog } from '../export-entries-dialog/export-entries-dialog';
 
 @Component({
   imports: [
@@ -34,6 +36,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 export class AccountEntries {
   readonly accountId = input.required<string>();
   private readonly accountApi = inject(AccountApi);
+  private readonly dialog = inject(MatDialog);
   protected readonly page = signal(0);
   protected readonly size = signal(10);
   protected readonly entriesResource = this.accountApi.getEntries(
@@ -55,6 +58,12 @@ export class AccountEntries {
   protected handlePageEvent(event: PageEvent) {
     this.page.set(event.pageIndex);
     this.size.set(event.pageSize);
+  }
+
+  protected openExportDialog() {
+    this.dialog.open<ExportEntriesDialog, string>(ExportEntriesDialog, {
+      data: this.accountId(),
+    });
   }
 
   reload(): void {

@@ -2,9 +2,12 @@ import { manualChangeDetection } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { resource } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { PagedModelEntryResponse } from '../../api';
 import { AccountApi } from '../account-api';
+import { ExportEntriesDialog } from '../export-entries-dialog/export-entries-dialog';
 import { AccountEntries } from './account-entries';
 
 describe('AccountEntries', () => {
@@ -16,6 +19,7 @@ describe('AccountEntries', () => {
   }) => Promise<PagedModelEntryResponse>;
 
   const accountId = '0193a1b2-0000-7000-8000-000000000001';
+  const dialogStub = { open: vi.fn() };
 
   // Midday UTC, so the date is the same in any time zone the tests run in.
   const firstPage: PagedModelEntryResponse = {
@@ -41,9 +45,11 @@ describe('AccountEntries', () => {
   };
 
   beforeEach(() => {
+    dialogStub.open.mockReset();
     loadEntries = vi.fn(() => Promise.resolve(firstPage));
     TestBed.configureTestingModule({
       providers: [
+        { provide: MatDialog, useValue: dialogStub },
         {
           provide: AccountApi,
           useValue: {
@@ -163,5 +169,17 @@ describe('AccountEntries', () => {
     await paginator.setPageSize(20);
 
     expect(loadEntries).toHaveBeenCalledWith(expect.objectContaining({ size: 20 }));
+  });
+
+  it('should open the export dialog for this account', async () => {
+    const exportButton = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatButtonHarness.with({ text: /Export/ }),
+    );
+
+    await exportButton.click();
+
+    expect(dialogStub.open).toHaveBeenCalledExactlyOnceWith(ExportEntriesDialog, {
+      data: accountId,
+    });
   });
 });

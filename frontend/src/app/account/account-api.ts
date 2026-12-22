@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
   AccountResponse,
+  ExportEntriesData,
   OpenAccountRequest,
   PagedModelEntryResponse,
   RenameAccountRequest,
@@ -30,6 +31,13 @@ export class AccountApi {
       url: `${this.baseUrl}/${accountId()}/entries`,
       params: { page: page(), size: size() },
     }));
+  }
+
+  exportEntries(accountId: string, period: ExportEntriesData['query']) {
+    return this.http.get(`${this.baseUrl}/${accountId}/entries/export`, {
+      params: period,
+      responseType: 'blob',
+    });
   }
 
   deposit(accountId: string, body: { amount: number }, idempotencyKey: string) {

@@ -198,4 +198,20 @@ describe('AccountApi', () => {
 
     httpTesting.expectOne(`/api/v1/accounts/${accounts[0].id}/entries?page=1&size=10`);
   });
+
+  it('should download the entries of the period as a file', async () => {
+    const file = new Blob(['Date;Type;Counterparty IBAN;Amount;Balance\r\n']);
+    const download = firstValueFrom(
+      service.exportEntries(accounts[0].id, { from: '2026-12-10', to: '2026-12-22' }),
+    );
+
+    const req = httpTesting.expectOne({
+      method: 'GET',
+      url: `/api/v1/accounts/${accounts[0].id}/entries/export?from=2026-12-10&to=2026-12-22`,
+    });
+    expect(req.request.responseType).toBe('blob');
+    req.flush(file);
+
+    expect(await download).toBe(file);
+  });
 });
