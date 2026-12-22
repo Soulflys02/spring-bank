@@ -29,7 +29,7 @@
       } @else {
         <h1>{{ account.name }}</h1>
       }
-      <div class="flex gap-2">
+      <div class="-mr-3 flex gap-2">
         <app-deposit-button [account]="account" (deposited)="refreshAfterOperation($event)" />
         <app-transfer-button [accounts]="[account]" (transferred)="refreshAfterOperation($event)" />
         <button matIconButton [matMenuTriggerFor]="accountActions" aria-label="Account actions">
