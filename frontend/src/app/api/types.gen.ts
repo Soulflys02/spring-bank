@@ -352,6 +352,54 @@ export type GetEntriesResponses = {
 
 export type GetEntriesResponse = GetEntriesResponses[keyof GetEntriesResponses];
 
+export type ExportEntriesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query: {
+        /**
+         * First day of the period
+         */
+        from: string;
+        /**
+         * Last day of the period, included
+         */
+        to: string;
+    };
+    url: '/api/v1/accounts/{id}/entries/export';
+};
+
+export type ExportEntriesErrors = {
+    /**
+     * Missing or malformed date, or period that ends before it starts
+     */
+    400: ProblemDetail;
+    /**
+     * Missing or invalid access token
+     */
+    401: unknown;
+    /**
+     * The user lacks the required role
+     */
+    403: unknown;
+    /**
+     * Account not found
+     */
+    404: ProblemDetail;
+};
+
+export type ExportEntriesError = ExportEntriesErrors[keyof ExportEntriesErrors];
+
+export type ExportEntriesResponses = {
+    /**
+     * The entries of the period, oldest first, with the balance after each one
+     */
+    200: string;
+};
+
+export type ExportEntriesResponse = ExportEntriesResponses[keyof ExportEntriesResponses];
+
 export type TransferData = {
     body: TransferRequest;
     headers: {

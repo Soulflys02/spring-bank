@@ -406,6 +406,79 @@
         "tags" : [ "Accounts" ]
       }
     },
+    "/api/v1/accounts/{id}/entries/export" : {
+      "get" : {
+        "description" : "Days start and end at midnight in Luxembourg. Values are separated by semicolons.",
+        "operationId" : "exportEntries",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "First day of the period",
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day of the period, included",
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The entries of the period, oldest first, with the balance after each one"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or malformed date, or period that ends before it starts"
+          },
+          "401" : {
+            "description" : "Missing or invalid access token"
+          },
+          "403" : {
+            "description" : "The user lacks the required role"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Account not found"
+          }
+        },
+        "summary" : "Export the entries of one of the customer's accounts as a CSV file",
+        "tags" : [ "Accounts" ]
+      }
+    },
     "/api/v1/accounts/{id}/transfers" : {
       "post" : {
         "description" : "A request replayed with the same Idempotency-Key is not transferred twice.",

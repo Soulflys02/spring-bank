@@ -7,10 +7,15 @@ import io.github.soulflys02.springbank.account.dto.OpenAccountRequest;
 import io.github.soulflys02.springbank.account.dto.RenameAccountRequest;
 import io.github.soulflys02.springbank.account.dto.TransferRequest;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -85,6 +90,24 @@ public class AccountController implements AccountControllerDocs {
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal Jwt jwt) {
         return new PagedModel<>(accountService.getEntries(id, jwt.getSubject(), PageRequest.of(page, size)));
+    }
+
+    @Override
+    @GetMapping(path = "/{id}/entries/export", produces = "text/csv")
+    public ResponseEntity<String> exportEntries(
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @AuthenticationPrincipal Jwt jwt) {
+        String csvContent = accountService.exportEntries(id, jwt.getSubject(), from, to);
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("entries.csv")
+                                .build()
+                                .toString())
+                .body(csvContent);
     }
 
     @Override

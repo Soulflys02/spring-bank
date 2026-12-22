@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.web.PagedModel;
@@ -63,6 +64,32 @@ interface AccountControllerDocs {
             UUID id,
             @Parameter(description = "Page to return, starting at 0") @PositiveOrZero int page,
             @Parameter(description = "Number of entries per page") @Min(1) @Max(100) int size,
+            Jwt jwt);
+
+    @Operation(
+            summary = "Export the entries of one of the customer's accounts as a CSV file",
+            description = "Days start and end at midnight in Luxembourg. Values are separated by semicolons.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "The entries of the period, oldest first, with the balance after each one")
+    @ApiResponse(
+            responseCode = "400",
+            description = "Missing or malformed date, or period that ends before it starts",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "Account not found",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<String> exportEntries(
+            UUID id,
+            @Parameter(description = "First day of the period") LocalDate from,
+            @Parameter(description = "Last day of the period, included") LocalDate to,
             Jwt jwt);
 
     @Operation(
