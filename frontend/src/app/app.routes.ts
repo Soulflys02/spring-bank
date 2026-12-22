@@ -10,6 +10,11 @@ export const routes: Routes = [
       import('./customer/customer-closed/customer-closed').then((m) => m.CustomerClosed),
   },
   {
+    // Outside the customer space, whose guard redirects here when it fails
+    path: 'error',
+    loadComponent: () => import('./core/error-page/error-page').then((m) => m.ErrorPage),
+  },
+  {
     path: '',
     component: CustomerLayout,
     canActivate: [customerGuard],
@@ -17,5 +22,9 @@ export const routes: Routes = [
       { path: 'profile', loadChildren: () => import('./customer/customer.routes') },
       { path: '', loadChildren: () => import('./account/account.routes') },
     ],
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./core/not-found/not-found').then((m) => m.NotFound),
   },
 ];
