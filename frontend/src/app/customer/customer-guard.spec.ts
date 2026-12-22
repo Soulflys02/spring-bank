@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { customerGuard } from './customer-guard';
@@ -11,6 +12,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({ template: '<h1>Customer space</h1>' })
 class CustomerSpace {}
+
+@Component({ template: '<h1>Error page</h1>' })
+class ErrorPage {}
 
 describe('customerGuard', () => {
   let harness: RouterTestingHarness;
@@ -32,6 +36,7 @@ describe('customerGuard', () => {
         { provide: CustomerApi, useValue: customerApi },
         provideRouter([
           { path: 'customer', component: CustomerSpace, canActivate: [customerGuard] },
+          { path: 'error', component: ErrorPage },
         ]),
       ],
     });
@@ -58,19 +63,20 @@ describe('customerGuard', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Customer space');
   });
 
-  it('blocks the navigation on another error', async () => {
+  it('shows the error page on another error, and keeps the requested address', async () => {
     customerApi.getMe.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' })),
     );
 
     await harness.navigateByUrl('/customer');
 
-    expect(harness.routeNativeElement).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('Error page');
+    expect(TestBed.inject(Location).path()).toBe('/customer');
     expect(customerApi.getMe).toHaveBeenCalledOnce();
     expect(customerApi.create).not.toHaveBeenCalled();
   });
 
-  it('blocks the navigation when the creation fails', async () => {
+  it('shows the error page when the creation fails, and keeps the requested address', async () => {
     customerApi.getMe.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' })),
     );
@@ -80,7 +86,8 @@ describe('customerGuard', () => {
 
     await harness.navigateByUrl('/customer');
 
-    expect(harness.routeNativeElement).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('Error page');
+    expect(TestBed.inject(Location).path()).toBe('/customer');
     expect(customerApi.create).toHaveBeenCalledOnce();
   });
 });

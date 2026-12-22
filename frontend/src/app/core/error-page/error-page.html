@@ -1,0 +1,12 @@
+<mat-toolbar><span>Spring Bank</span></mat-toolbar>
+<main class="mx-auto max-w-7xl p-6">
+  <h1 class="sr-only">Loading error</h1>
+  <app-empty-state
+    variant="error"
+    icon="error"
+    heading="Spring Bank could not be loaded."
+    description="Check your connection and try again."
+  >
+    <button matButton="outlined" (click)="retry()">Retry</button>
+  </app-empty-state>
+</main>
