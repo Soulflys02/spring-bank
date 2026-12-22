@@ -41,9 +41,7 @@ export class CustomerProfile {
 
   protected openCloseCustomer(): void {
     this.dialog
-      .open<CloseCustomerDialog, void, boolean>(CloseCustomerDialog, {
-        width: '440px',
-      })
+      .open<CloseCustomerDialog, void, boolean>(CloseCustomerDialog)
       .afterClosed()
       .subscribe((closed) => {
         if (closed) {

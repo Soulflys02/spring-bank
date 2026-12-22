@@ -48,7 +48,7 @@ export class AccountList {
 
   protected openNewAccount() {
     this.dialog
-      .open<OpenAccountDialog, undefined, AccountResponse>(OpenAccountDialog, { width: '440px' })
+      .open<OpenAccountDialog, undefined, AccountResponse>(OpenAccountDialog)
       .afterClosed()
       .subscribe((newAccount) => {
         if (newAccount) {
