@@ -1,9 +1,19 @@
-<mat-toolbar>
+<mat-toolbar class="justify-between">
   <span>Spring Bank</span>
-  <span class="spacer"></span>
-  <span>{{ userName }}</span>
-  <a matButton routerLink="/profile">My profile</a>
-  <button matButton (click)="logout()" data-testid="logout">Logout</button>
+  <button matButton [matMenuTriggerFor]="userMenu">
+    <mat-icon fontIcon="account_circle" />
+    <span class="max-sm:sr-only">{{ userName }}</span>
+  </button>
+  <mat-menu #userMenu="matMenu">
+    <a mat-menu-item routerLink="/profile">
+      <mat-icon fontIcon="person" />
+      My profile
+    </a>
+    <button mat-menu-item class="logout" (click)="logout()" data-testid="logout">
+      <mat-icon fontIcon="logout" />
+      Logout
+    </button>
+  </mat-menu>
 </mat-toolbar>
 <main class="mx-auto max-w-7xl p-6">
   <router-outlet />
