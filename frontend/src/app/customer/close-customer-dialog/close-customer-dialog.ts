@@ -16,12 +16,15 @@ export class CloseCustomerDialog {
   protected readonly isClosing = signal(false);
 
   protected async close(): Promise<void> {
+    // The server may still make the closure: closing the dialog now would hide its result.
+    this.dialogRef.disableClose = true;
     this.isClosing.set(true);
     try {
       await firstValueFrom(this.customerApi.close());
       this.dialogRef.close(true);
     } catch {
       // The error interceptor already shows it, keep the dialog open so the user can retry.
+      this.dialogRef.disableClose = false;
       this.isClosing.set(false);
     }
   }

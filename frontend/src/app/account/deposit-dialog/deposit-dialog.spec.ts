@@ -9,7 +9,7 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { AccountResponse } from '../../api';
 import { DepositDialog } from './deposit-dialog';
 import { AccountApi } from '../account-api';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 
 describe('DepositDialog', () => {
   let fixture: ComponentFixture<MatTestDialogOpener<DepositDialog, AccountResponse>>;
@@ -132,5 +132,25 @@ describe('DepositDialog', () => {
     await submit.click();
 
     expect(await submit.isDisabled()).toBe(true);
+  });
+
+  it('cannot be closed while the deposit is being sent, but can be after a failure', async () => {
+    const response = new Subject<AccountResponse>();
+    accountApiStub.deposit.mockReturnValueOnce(response);
+    const cancel = await dialog.getHarness(MatButtonHarness.with({ text: 'Cancel' }));
+
+    await amountInput.setValue('100.5');
+    await submit.click();
+    await dialog.close();
+
+    expect(await cancel.isDisabled()).toBe(true);
+    expect(await loader.hasHarness(MatDialogHarness)).toBe(true);
+
+    response.error(new Error('Internal Server Error'));
+    await fixture.whenStable();
+
+    expect(await cancel.isDisabled()).toBe(false);
+    await dialog.close();
+    expect(await loader.hasHarness(MatDialogHarness)).toBe(false);
   });
 });

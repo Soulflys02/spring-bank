@@ -6,7 +6,7 @@
   </p>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancel</button>
+  <button matButton mat-dialog-close [disabled]="isClosing()">Cancel</button>
   <button matButton="filled" (click)="close()" [disabled]="isClosing()">
     Close my customer account
   </button>

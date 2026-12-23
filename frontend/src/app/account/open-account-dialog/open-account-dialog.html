@@ -8,7 +8,7 @@
     </mat-form-field>
   </mat-dialog-content>
   <mat-dialog-actions align="end">
-    <button matButton mat-dialog-close>Cancel</button>
+    <button matButton mat-dialog-close [disabled]="openAccountForm().submitting()">Cancel</button>
     <button matButton="filled" type="submit" [disabled]="openAccountForm().submitting()">
       Open account
     </button>

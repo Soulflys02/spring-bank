@@ -3,7 +3,7 @@ import { TransferDialog } from './transfer-dialog';
 import { AccountApi } from '../account-api';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialogHarness, MatTestDialogOpener } from '@angular/material/dialog/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { AccountResponse } from '../../api';
@@ -137,5 +137,28 @@ describe('TransferDialog', () => {
     const [hint] = await fromField.getTextHints();
     expect(hint).toContain('LU08 9990 0000 0000 0002');
     expect(hint).toContain('Balance: €1,000.00');
+  });
+
+  it('cannot be closed while the transfer is being sent, but can be after a failure', async () => {
+    const response = new Subject<AccountResponse>();
+    accountApiStub.transfer.mockReturnValueOnce(response);
+    const dialog = await loader.getHarness(MatDialogHarness);
+    const cancel = await dialog.getHarness(MatButtonHarness.with({ text: 'Cancel' }));
+
+    await from.clickOptions({ text: /LU08 9990 0000 0000 0002/ });
+    await to.setValue('LU35 9990 0000 0000 0001');
+    await amount.setValue('100');
+    await submitButton.click();
+    await dialog.close();
+
+    expect(await cancel.isDisabled()).toBe(true);
+    expect(await loader.hasHarness(MatDialogHarness)).toBe(true);
+
+    response.error(new Error('Internal Server Error'));
+    await fixture.whenStable();
+
+    expect(await cancel.isDisabled()).toBe(false);
+    await dialog.close();
+    expect(await loader.hasHarness(MatDialogHarness)).toBe(false);
   });
 });
