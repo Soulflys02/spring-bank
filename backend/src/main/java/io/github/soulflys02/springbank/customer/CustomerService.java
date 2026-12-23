@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class CustomerService {
@@ -16,12 +17,17 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final AccountService accountService;
     private final KeycloakUsers keycloakUsers;
+    private final TransactionTemplate transactionTemplate;
 
     public CustomerService(
-            CustomerRepository customerRepository, AccountService accountService, KeycloakUsers keycloakUsers) {
+            CustomerRepository customerRepository,
+            AccountService accountService,
+            KeycloakUsers keycloakUsers,
+            TransactionTemplate transactionTemplate) {
         this.customerRepository = customerRepository;
         this.accountService = accountService;
         this.keycloakUsers = keycloakUsers;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Transactional
@@ -44,16 +50,19 @@ public class CustomerService {
         return customer;
     }
 
-    @Transactional
     public void close(String keycloakId) {
-        Customer customer = customerRepository
-                .findWithLockByKeycloakIdAndClosedAtIsNull(keycloakId)
-                .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
-        accountService.closeAllAccounts(keycloakId);
-        customer.close();
+        transactionTemplate.executeWithoutResult(status -> {
+            Customer customer = customerRepository
+                    .findWithLockByKeycloakId(keycloakId)
+                    .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
+            // Already closed if Keycloak failed the first time: only the user is left to delete
+            if (!customer.isClosed()) {
+                accountService.closeAllAccounts(keycloakId);
+                customer.close();
+            }
+        });
 
-        // Keycloak last, as it cannot be rolled back: the flush raises any database error before the user is deleted
-        customerRepository.flush();
+        // Outside the transaction, so that a slow Keycloak holds neither a connection nor a lock
         keycloakUsers.delete(keycloakId);
     }
 

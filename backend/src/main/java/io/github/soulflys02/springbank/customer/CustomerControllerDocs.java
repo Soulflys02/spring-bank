@@ -39,7 +39,7 @@ interface CustomerControllerDocs {
     @ApiResponse(responseCode = "204", description = "The customer is closed and can no longer sign in")
     @ApiResponse(
             responseCode = "404",
-            description = "The user is not a customer, or the customer is already closed",
+            description = "The user is not a customer",
             content =
                     @Content(
                             mediaType = "application/problem+json",
