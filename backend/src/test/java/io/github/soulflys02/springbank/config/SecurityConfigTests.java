@@ -2,6 +2,7 @@ package io.github.soulflys02.springbank.config;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -37,6 +38,7 @@ public class SecurityConfigTests {
     @Test
     void apiIsProtected() throws Exception {
         mockMvc.perform(get("/api/v1/accounts")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/accounts")).andExpect(status().isUnauthorized());
     }
 
     @Test
