@@ -39,6 +39,8 @@ export class TransferDialog {
     submission: {
       action: async (field) => {
         const { fromAccountId, toIban, amount } = field().value();
+        // The server may still make the transfer: closing now would hide its result.
+        this.dialogRef.disableClose = true;
         try {
           const updatedFromAccount = await firstValueFrom(
             this.accountApi.transfer(
@@ -53,6 +55,7 @@ export class TransferDialog {
           this.dialogRef.close(updatedFromAccount);
         } catch {
           // The error interceptor already shows it, keep the dialog open so the user can retry.
+          this.dialogRef.disableClose = false;
         }
       },
     },

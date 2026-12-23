@@ -18,12 +18,15 @@ export class CloseAccountDialog {
   private readonly accountApi = inject(AccountApi);
 
   protected async closeAccount(): Promise<void> {
+    // The server may still make the closure: closing the dialog now would hide its result.
+    this.dialogRef.disableClose = true;
     this.isClosing.set(true);
     try {
       await firstValueFrom(this.accountApi.closeAccount(this.account.id));
       this.dialogRef.close(true);
     } catch {
       // The error interceptor already shows it, keep the dialog open so the user can retry.
+      this.dialogRef.disableClose = false;
       this.isClosing.set(false);
     }
   }

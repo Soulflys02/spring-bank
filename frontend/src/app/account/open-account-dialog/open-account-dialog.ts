@@ -21,11 +21,14 @@ export class OpenAccountDialog {
     submission: {
       action: async (field) => {
         const name = field().value().name.trim();
+        // The server may still open the account: closing now would hide its result.
+        this.dialogRef.disableClose = true;
         try {
           const openedAccount = await firstValueFrom(this.accountApi.openAccount({ name }));
           this.dialogRef.close(openedAccount);
         } catch {
           // The error interceptor already shows it, keep the dialog open so the user can retry.
+          this.dialogRef.disableClose = false;
         }
       },
     },

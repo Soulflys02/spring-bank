@@ -32,6 +32,8 @@ export class DepositDialog {
   protected readonly depositForm = form(this.depositModel, depositSchema, {
     submission: {
       action: async (field) => {
+        // The server may still make the deposit: closing now would hide its result.
+        this.dialogRef.disableClose = true;
         try {
           const updatedAccount = await firstValueFrom(
             this.accountApi.deposit(this.account.id, field().value(), this.idempotencyKey),
@@ -39,6 +41,7 @@ export class DepositDialog {
           this.dialogRef.close(updatedAccount);
         } catch {
           // The error interceptor already shows it, keep the dialog open so the user can retry.
+          this.dialogRef.disableClose = false;
         }
       },
     },
