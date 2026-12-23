@@ -2,6 +2,7 @@
 
 [![Backend](https://github.com/Soulflys02/spring-bank/actions/workflows/backend.yml/badge.svg)](https://github.com/Soulflys02/spring-bank/actions/workflows/backend.yml)
 [![Frontend](https://github.com/Soulflys02/spring-bank/actions/workflows/frontend.yml/badge.svg)](https://github.com/Soulflys02/spring-bank/actions/workflows/frontend.yml)
+[![End-to-end](https://github.com/Soulflys02/spring-bank/actions/workflows/e2e.yml/badge.svg)](https://github.com/Soulflys02/spring-bank/actions/workflows/e2e.yml)
 
 A fictional online bank, built as a learning project. Customers open accounts, deposit money and send transfers, and every movement is recorded in a double-entry ledger.
 
@@ -12,7 +13,7 @@ A fictional online bank, built as a learning project. Customers open accounts, d
 - **Backend:** Java 25, Spring Boot 4.1, Spring Data JPA, Flyway, PostgreSQL
 - **Frontend:** Angular 22, Angular Material
 - **Authentication:** Keycloak 26
-- **Tests:** JUnit 5, Testcontainers, Vitest
+- **Tests:** JUnit 5, Testcontainers, Vitest, Playwright
 
 ## Status
 
@@ -47,6 +48,10 @@ npm start
 ```
 
 The app runs on http://localhost:4200 and sends you straight to the Keycloak login page, so start the backend first: it is the one that starts Keycloak. Calls to `/api` are proxied to the backend and carry the access token.
+
+### End-to-end tests
+
+A few Playwright tests check the main customer journeys on the whole app. See [e2e/README.md](e2e/README.md) to run them, and to know when to write one.
 
 ### Keycloak
 
@@ -84,6 +89,7 @@ To start again from the exported file, remove the containers and their data with
 ```
 spring-bank/
 ├── backend/       Spring Boot API
+├── e2e/           End-to-end tests (Playwright)
 ├── frontend/      Angular app
 ├── keycloak/      Exported Keycloak realm
 └── compose.yaml   Local services (PostgreSQL, Keycloak)
