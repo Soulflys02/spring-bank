@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -31,7 +31,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-account-list',
   styleUrl: './account-list.scss',
   templateUrl: './account-list.html',
-  host: { class: 'grid gap-6' },
+  host: { class: 'flex flex-col gap-6' },
 })
 export class AccountList {
   private readonly accountApi = inject(AccountApi);
@@ -39,6 +39,12 @@ export class AccountList {
   private readonly snackBar = inject(MatSnackBar);
   protected readonly accountsResource = this.accountApi.list();
   protected readonly displayedColumns = ['name', 'iban', 'balance', 'actions'];
+  // Two empty rows stand for the accounts until they arrive
+  protected readonly rows = computed(() =>
+    this.accountsResource.hasValue()
+      ? this.accountsResource.value()
+      : Array.from<undefined>({ length: 2 }),
+  );
 
   protected replaceAccount(updatedAccount: AccountResponse) {
     this.accountsResource.update((accounts) =>

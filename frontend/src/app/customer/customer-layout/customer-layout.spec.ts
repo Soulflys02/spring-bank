@@ -1,4 +1,6 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
 import { provideRouter } from '@angular/router';
 import Keycloak from 'keycloak-js';
 import type { Mock } from 'vitest';
@@ -26,14 +28,19 @@ describe('CustomerLayout', () => {
     expect(fixture.nativeElement.textContent).toContain('Client Test');
   });
 
-  it('should log out through Keycloak', () => {
-    fixture.nativeElement.querySelector('[data-testid="logout"]').click();
+  it('should log out through Keycloak', async () => {
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness);
+
+    await menu.clickItem({ text: /Logout/ });
 
     expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
   });
 
-  it('should link to the profile', () => {
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/profile"]');
-    expect(link.textContent).toContain('My profile');
+  it('should link to the profile', async () => {
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness);
+    await menu.open();
+
+    const [profile] = await menu.getItems({ text: /My profile/ });
+    expect(await (await profile.host()).getAttribute('href')).toBe('/profile');
   });
 });
