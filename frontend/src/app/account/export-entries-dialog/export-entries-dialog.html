@@ -1,5 +1,5 @@
 <form [formRoot]="exportForm">
-  <h2 mat-dialog-title>Export Account Operations</h2>
+  <h2 mat-dialog-title>Export account operations</h2>
   <mat-dialog-content>
     <p class="mb-4">
       Download the operations of this period as a CSV file, to open in a spreadsheet.
@@ -12,7 +12,7 @@
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="picker" />
       <mat-date-range-picker #picker />
-      <mat-hint>DD/MM/YYYY – DD/MM/YYYY</mat-hint>
+      <mat-hint>DD/MM/YYYY - DD/MM/YYYY</mat-hint>
       <mat-error>
         @if (exportForm.to().getError('matEndDateInvalid')) {
           The end date must not be before the start date.

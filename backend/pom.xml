@@ -12,21 +12,8 @@
 	<groupId>io.github.soulflys02</groupId>
 	<artifactId>spring-bank</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name />
-	<description />
-	<url />
-	<licenses>
-		<license />
-	</licenses>
-	<developers>
-		<developer />
-	</developers>
-	<scm>
-		<connection />
-		<developerConnection />
-		<tag />
-		<url />
-	</scm>
+	<name>Spring Bank</name>
+	<description>REST API of a fictional bank: accounts, deposits and transfers</description>
 	<properties>
 		<java.version>25</java.version>
 	</properties>
