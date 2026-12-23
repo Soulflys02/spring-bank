@@ -15,7 +15,7 @@
   }
 </section>
 <section class="flex flex-col gap-2" [attr.aria-busy]="accountsResource.isLoading()">
-  @if (accountsResource.error()) {
+  @if (accountsResource.error() && !accountsResource.isLoading()) {
     <app-empty-state
       variant="error"
       icon="error"

@@ -5,7 +5,7 @@
     Export
   </button>
 </div>
-@if (entriesResource.error()) {
+@if (entriesResource.error() && !entriesResource.isLoading()) {
   <app-empty-state
     variant="error"
     icon="error"
