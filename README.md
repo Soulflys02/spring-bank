@@ -54,10 +54,20 @@ The admin console runs on http://localhost:8081 (`admin` / `admin`). On first st
 
 Test accounts:
 
-| Username | Password | Roles |
+| Username | Password | Who |
 |---|---|---|
-| `client` | `client` | `client` |
-| `backoffice` | `backoffice` | `backoffice`, `client` |
+| `emma` | `emma` | Employee of a bakery, with a current account, savings and six months of operations |
+| `sophie` | `sophie` | Owner of the bakery, with business accounts and a personal one |
+| `marc` | `marc` | Employee of the bakery and Emma's landlord |
+| `nora` | `nora` | New customer, with no operation yet |
+
+Their accounts are empty until you load the demo data. Once the backend is running, from the repository root:
+
+```bash
+docker compose exec -T postgres psql -U myuser -d mydatabase -v ON_ERROR_STOP=1 < backend/seed-data.sql
+```
+
+The same command resets the data at any time. It erases everything else in the local database.
 
 When a customer closes their account, the backend deletes their Keycloak user through the Admin REST API, as the `spring-bank-back` client (a service account with the `manage-users` role and the `kc-admin-api` client scope, which Keycloak requires for the Admin REST API). Its local development secret is in the realm file and is the default in `application.yaml`; set `KEYCLOAK_BACK_CLIENT_SECRET` to use another one.
 
