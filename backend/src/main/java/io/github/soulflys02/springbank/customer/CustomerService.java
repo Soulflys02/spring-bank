@@ -46,11 +46,10 @@ public class CustomerService {
 
     @Transactional
     public void close(String keycloakId) {
-        accountService.closeAllAccounts(keycloakId);
-
         Customer customer = customerRepository
-                .findByKeycloakIdAndClosedAtIsNull(keycloakId)
+                .findWithLockByKeycloakIdAndClosedAtIsNull(keycloakId)
                 .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
+        accountService.closeAllAccounts(keycloakId);
         customer.close();
 
         // Keycloak last, as it cannot be rolled back: the flush raises any database error before the user is deleted
