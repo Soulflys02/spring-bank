@@ -45,7 +45,7 @@ public class AccountService {
     @Transactional
     public AccountResponse openAccount(String keycloakId, String name) {
         Customer customer = customerRepository
-                .findByKeycloakIdAndClosedAtIsNull(keycloakId)
+                .findWithLockByKeycloakIdAndClosedAtIsNull(keycloakId)
                 .orElseThrow(() -> new CustomerNotFoundException(keycloakId));
         String iban = IbanGenerator.generate(BANK_CODE, accountRepository.nextAccountNumber());
         return AccountResponse.from(accountRepository.save(new Account(customer, name, iban)));
