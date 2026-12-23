@@ -10,5 +10,8 @@ import { Router, RouterOutlet } from '@angular/router';
 })
 export class App {
   private readonly router = inject(Router);
-  protected readonly isNavigating = computed(() => !!this.router.currentNavigation());
+  // Only the first navigation, which waits for the customer guard: later ones keep the current page on screen
+  protected readonly isStarting = computed(
+    () => !!this.router.currentNavigation() && !this.router.lastSuccessfulNavigation(),
+  );
 }
