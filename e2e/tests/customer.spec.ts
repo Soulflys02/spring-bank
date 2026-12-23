@@ -15,6 +15,8 @@ async function register(page: Page, firstName: string) {
   await page.getByRole('button', { name: 'Register' }).click();
   // After registration, the user should be redirected to the dashboard and see their name in the UI
   await expect(page.getByRole('button', { name: `${firstName} Test` })).toBeVisible();
+
+  return username;
 }
 
 test('customers send money to each other', async ({ browser }) => {
@@ -46,5 +48,35 @@ test('customers send money to each other', async ({ browser }) => {
   await test.step('Bob receives them', async () => {
     await bob.reload();
     await expect(bob.getByRole('row', { name: 'Current account' })).toContainText('€30.00');
+  });
+});
+
+test('a customer changes their name, then closes their account', async ({ page }) => {
+  const username = await register(page, 'Carla');
+
+  await test.step('Carla changes her first name in Keycloak', async () => {
+    await page.getByRole('button', { name: 'Carla Test' }).click();
+    await page.getByRole('menuitem', { name: 'My profile' }).click();
+    await page.getByRole('button', { name: 'Edit my details' }).click();
+    await page.getByLabel('First name').fill('Caroline');
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('definition').filter({ hasText: 'Caroline' })).toBeVisible();
+  });
+
+  await test.step('She closes her customer account', async () => {
+    await page.getByRole('button', { name: 'Close my customer account' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Close my customer account' })
+      .click();
+    await expect(page.getByText('Your customer account is closed.')).toBeVisible();
+  });
+
+  await test.step('She can no longer sign in', async () => {
+    await page.getByRole('button', { name: 'Back to sign in' }).click();
+    await page.getByLabel('Username or email').fill(username);
+    await page.getByRole('textbox', { name: 'Password' }).fill('password');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await expect(page.getByText('Invalid username or password.')).toBeVisible();
   });
 });
