@@ -43,7 +43,10 @@
         data-testid="amount"
       />
       <mat-hint>In euros, at most two decimals.</mat-hint>
-      <mat-error>{{ transferForm.amount().errors()[0]?.message }}</mat-error>
+      <mat-error>{{
+        transferForm.amount().errors()[0]?.message ??
+          'Enter an amount above 0 with at most two decimals.'
+      }}</mat-error>
     </mat-form-field>
   </mat-dialog-content>
   <mat-dialog-actions align="end">
