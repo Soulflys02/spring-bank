@@ -5,6 +5,8 @@ import static io.github.soulflys02.springbank.TestTokens.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -23,6 +25,7 @@ import io.github.soulflys02.springbank.account.AccountService;
 import io.github.soulflys02.springbank.account.EntryRepository;
 import io.github.soulflys02.springbank.account.dto.AccountResponse;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
@@ -59,6 +63,9 @@ class CustomerControllerTests {
 
     @Autowired
     private TestData testData;
+
+    @Autowired
+    private JdbcClient jdbcClient;
 
     @MockitoBean
     private KeycloakUsers keycloakUsers;
@@ -176,6 +183,7 @@ class CustomerControllerTests {
                 .isPresent();
         assertThat(accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(KEYCLOAK_ID))
                 .hasSize(2);
+        verify(keycloakUsers, never()).delete(KEYCLOAK_ID);
     }
 
     @Test
@@ -197,25 +205,33 @@ class CustomerControllerTests {
                         .with(client(KEYCLOAK_ID)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Customer not found."));
-        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Customer not found."));
     }
 
     @Test
-    void closesNothingWhenKeycloakFails() throws Exception {
+    void closureCanBeRetriedWhenKeycloakFails() throws Exception {
         testData.openAccountFor(KEYCLOAK_ID, "Ada", "Lovelace");
         doThrow(new ResourceAccessException("Keycloak is down"))
+                .doNothing()
                 .when(keycloakUsers)
                 .delete(KEYCLOAK_ID);
 
         mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred."));
-
         assertThat(customerRepository.findByKeycloakIdAndClosedAtIsNull(KEYCLOAK_ID))
-                .isPresent();
-        assertThat(accountRepository.findAllByCustomerKeycloakIdAndClosedAtIsNullOrderByCreatedAtAscIdAsc(KEYCLOAK_ID))
-                .hasSize(1);
+                .isEmpty();
+        OffsetDateTime closedAt = jdbcClient
+                .sql("SELECT closed_at FROM customer")
+                .query(OffsetDateTime.class)
+                .single();
+
+        mockMvc.perform(delete("/api/v1/customers/me").with(client(KEYCLOAK_ID)))
+                .andExpect(status().isNoContent());
+        verify(keycloakUsers, times(2)).delete(KEYCLOAK_ID);
+        assertThat(jdbcClient
+                        .sql("SELECT closed_at FROM customer")
+                        .query(OffsetDateTime.class)
+                        .single())
+                .isEqualTo(closedAt);
     }
 }

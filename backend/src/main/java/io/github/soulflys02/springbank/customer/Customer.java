@@ -66,4 +66,8 @@ public class Customer {
     public void close() {
         this.closedAt = Instant.now();
     }
+
+    public boolean isClosed() {
+        return closedAt != null;
+    }
 }

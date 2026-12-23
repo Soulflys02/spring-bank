@@ -11,9 +11,12 @@ import org.springframework.data.jpa.repository.Lock;
 public interface CustomerRepository extends JpaRepository<Customer, UUID> {
     Optional<Customer> findByKeycloakIdAndClosedAtIsNull(String keycloakId);
 
-    /** Opening an account and closing the customer both take this lock first, so that no account outlives its customer. */
+    // Opening an account and closing the customer both take this lock first, so that no account outlives its customer
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Customer> findWithLockByKeycloakIdAndClosedAtIsNull(String keycloakId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Customer> findWithLockByKeycloakId(String keycloakId);
 
     boolean existsByKeycloakId(String keycloakId);
 

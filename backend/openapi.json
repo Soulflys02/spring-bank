@@ -629,7 +629,7 @@
                 }
               }
             },
-            "description" : "The user is not a customer, or the customer is already closed"
+            "description" : "The user is not a customer"
           },
           "409" : {
             "content" : {

@@ -503,7 +503,7 @@ export type CloseErrors = {
      */
     403: unknown;
     /**
-     * The user is not a customer, or the customer is already closed
+     * The user is not a customer
      */
     404: ProblemDetail;
     /**
