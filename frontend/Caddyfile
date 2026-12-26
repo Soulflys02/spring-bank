@@ -1,0 +1,21 @@
+# The single entry point: the front, the API and Keycloak share the same address
+{$APP_URL} {
+	encode
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Only what the login needs: the administration of Keycloak stays private
+	@keycloak path /auth/realms/spring-bank/* /auth/resources/*
+	handle @keycloak {
+		reverse_proxy keycloak:8080
+	}
+
+	handle {
+		root * /srv
+		# The routes of Angular are not files
+		try_files {path} /index.html
+		file_server
+	}
+}
