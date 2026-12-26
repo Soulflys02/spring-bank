@@ -4,9 +4,14 @@
 [![Frontend](https://github.com/Soulflys02/spring-bank/actions/workflows/frontend.yml/badge.svg)](https://github.com/Soulflys02/spring-bank/actions/workflows/frontend.yml)
 [![End-to-end](https://github.com/Soulflys02/spring-bank/actions/workflows/e2e.yml/badge.svg)](https://github.com/Soulflys02/spring-bank/actions/workflows/e2e.yml)
 
-A fictional online bank, built as a learning project. Customers open accounts, deposit money and send transfers, and every movement is recorded in a double-entry ledger.
+A fictional online bank, built as a learning project. Customers open accounts, deposit money and send transfers. Every movement is recorded as an entry, and a transfer writes one entry on each account in the same transaction.
 
 > Spring Bank is not a real bank and is not affiliated with any existing bank.
+
+<p>
+  <img src="docs/accounts-and-profile.png" alt="List of a customer's accounts, and their profile page" width="49%">
+  <img src="docs/account-detail.png" alt="Balance, IBAN and operations of an account" width="49%">
+</p>
 
 ## Stack
 
@@ -14,10 +19,23 @@ A fictional online bank, built as a learning project. Customers open accounts, d
 - **Frontend:** Angular 22, Angular Material
 - **Authentication:** Keycloak 26
 - **Tests:** JUnit 5, Testcontainers, Vitest, Playwright
+- **Production:** Docker Compose, Caddy
 
-## Status
+## Features
 
-Work in progress. Features are built one at a time, following the customer journey: sign up, open an account, check the balance, deposit, transfer.
+- Sign up and sign in with Keycloak
+- Open, rename and close accounts, each with its own IBAN
+- Deposit money and send transfers to another customer's IBAN
+- Browse an account's operations and export them as CSV
+- Edit your profile, or close your customer account
+
+## Technical choices
+
+- **Concurrent transfers:** both accounts are locked in the database (`SELECT ... FOR UPDATE`) before their balances change, always in the same order so that two crossed transfers cannot block each other. A database constraint also forbids negative balances.
+- **No double payment:** deposits and transfers carry an `Idempotency-Key` header. Sending the same request again, after a network error for example, does not move the money twice.
+- **Closing a customer account:** the data is kept for 5 years, as anti-money laundering rules require, then a nightly job erases it. The Keycloak user is deleted after the database transaction, so that a slow call to Keycloak never holds locks on the accounts.
+- **Security:** the API is stateless and checks the Keycloak access token on every request. Customers only ever reach their own accounts: any other one answers 404.
+- **Tests:** the backend tests run on a real PostgreSQL with Testcontainers. Playwright only covers the main customer journeys.
 
 ## Getting started
 
@@ -84,13 +102,27 @@ docker compose exec keycloak /opt/keycloak/bin/kc.sh export --dir /opt/keycloak/
 
 To start again from the exported file, remove the containers and their data with `docker compose down -v`.
 
+### Production
+
+`compose.prod.yaml` runs the whole app in containers. Caddy is the only entry point: it serves the Angular app, forwards `/api` to the backend and `/auth` to Keycloak, and sets up HTTPS.
+
+Copy `.env.example` to `.env` and fill it in, then:
+
+```bash
+docker compose -f compose.prod.yaml up --build --wait
+```
+
+The first start loads the demo data, with the test accounts above.
+
 ## Project structure
 
 ```
 spring-bank/
-├── backend/       Spring Boot API
-├── e2e/           End-to-end tests (Playwright)
-├── frontend/      Angular app
-├── keycloak/      Exported Keycloak realm
-└── compose.yaml   Local services (PostgreSQL, Keycloak)
+├── backend/            Spring Boot API
+├── docs/               Screenshots
+├── e2e/                End-to-end tests (Playwright)
+├── frontend/           Angular app
+├── keycloak/           Exported Keycloak realm, and the script that adapts it for production
+├── compose.yaml        Local services (PostgreSQL, Keycloak)
+└── compose.prod.yaml   Whole app in production
 ```
