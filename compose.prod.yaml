@@ -1,0 +1,144 @@
+# The app online. The variables come from .env: see .env.example
+name: spring-bank-prod
+
+services:
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      APP_URL: ${APP_URL:?}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      # The HTTPS certificates
+      - caddy:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres/spring_bank
+      SPRING_DATASOURCE_USERNAME: spring_bank
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      KEYCLOAK_BACK_CLIENT_SECRET: ${KEYCLOAK_BACK_CLIENT_SECRET:?}
+      # The address seen by the browser, written in the tokens
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${APP_URL:?}/auth/realms/spring-bank
+      # The backend calls Keycloak through the Docker network
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/spring-bank/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/auth/realms/spring-bank/protocol/openid-connect/token
+      SPRING_BANK_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth/admin/realms/spring-bank
+      SPRINGDOC_API_DOCS_ENABLED: 'false'
+      SPRINGDOC_SWAGGER_UI_ENABLED: 'false'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The port opens once the migrations are applied
+      test: ['CMD', 'bash', '-c', '</dev/tcp/localhost/8080']
+      interval: 3s
+      retries: 40
+
+  postgres:
+    image: 'postgres:19'
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: spring_bank
+      POSTGRES_USER: spring_bank
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # -h: the server that initializes the database only listens on the socket
+      test: ['CMD', 'pg_isready', '-h', 'localhost', '-U', 'spring_bank']
+      interval: 3s
+      retries: 20
+
+  # Loads the demo data, only if there is no customer yet: the script erases everything
+  seed:
+    image: 'postgres:19'
+    command: >
+      sh -c 'customers=$$(psql -tAc "SELECT count(*) FROM customer") || exit 1;
+      [ "$$customers" != 0 ] || psql -v ON_ERROR_STOP=1 -f /seed-data.sql'
+    environment:
+      PGHOST: postgres
+      PGDATABASE: spring_bank
+      PGUSER: spring_bank
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./backend/seed-data.sql:/seed-data.sql:ro
+    depends_on:
+      # The backend creates the tables
+      backend:
+        condition: service_healthy
+
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.8.2'
+    command: start --import-realm
+    restart: unless-stopped
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_HOSTNAME: ${APP_URL:?}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      # Caddy handles HTTPS and calls Keycloak over HTTP
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+    volumes:
+      - realm:/opt/keycloak/data/import:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      keycloak-realm:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/localhost/9000 && printf "GET /auth/health/ready HTTP/1.0\r\n\r\n" >&3 && grep -q "200 OK" <&3'
+      interval: 3s
+      retries: 60
+
+  # Writes the realm to import, without the secrets of the repository
+  keycloak-realm:
+    image: 'node:24-alpine'
+    command: node /keycloak/prod-realm.mjs
+    environment:
+      APP_URL: ${APP_URL:?}
+      KEYCLOAK_BACK_CLIENT_SECRET: ${KEYCLOAK_BACK_CLIENT_SECRET:?}
+    volumes:
+      - ./keycloak:/keycloak:ro
+      - realm:/import
+
+  keycloak-db:
+    # Keycloak 26.8 does not support PostgreSQL 19
+    image: 'postgres:18'
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - keycloak-db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', 'localhost', '-U', 'keycloak']
+      interval: 3s
+      retries: 20
+
+volumes:
+  caddy:
+  postgres:
+  keycloak-db:
+  realm:
