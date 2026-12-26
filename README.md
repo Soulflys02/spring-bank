@@ -6,6 +6,8 @@
 
 A fictional online bank, built as a learning project. Customers open accounts, deposit money and send transfers. Every movement is recorded as an entry, and a transfer writes one entry on each account in the same transaction.
 
+**Live demo:** https://spring-bank.duckdns.org - sign in with `emma` / `emma`, or create your own customer. All the data is reset every night at 4 a.m. (Luxembourg time), so do not enter any real personal data.
+
 > Spring Bank is not a real bank and is not affiliated with any existing bank.
 
 <p>
@@ -21,6 +23,18 @@ A fictional online bank, built as a learning project. Customers open accounts, d
 - **Tests:** JUnit 5, Testcontainers, Vitest, Playwright
 - **Production:** Docker Compose, Caddy
 
+## Architecture
+
+```mermaid
+flowchart TB
+  browser([Browser]) -->|HTTPS| caddy["Caddy<br>serves the Angular app"]
+  caddy -->|/api| api[Spring Boot API]
+  caddy -->|/auth| keycloak[Keycloak]
+  api --> db[(PostgreSQL)]
+  api -->|token keys, user deletion| keycloak
+  keycloak --> kcdb[(Keycloak database)]
+```
+
 ## Features
 
 - Sign up and sign in with Keycloak
@@ -31,6 +45,7 @@ A fictional online bank, built as a learning project. Customers open accounts, d
 
 ## Technical choices
 
+- **Exact amounts:** amounts are `BigDecimal` in Java and `NUMERIC(19,2)` in PostgreSQL, never `double`, which cannot store 0.10 exactly.
 - **Concurrent transfers:** both accounts are locked in the database (`SELECT ... FOR UPDATE`) before their balances change, always in the same order so that two crossed transfers cannot block each other. A database constraint also forbids negative balances.
 - **No double payment:** deposits and transfers carry an `Idempotency-Key` header. Sending the same request again, after a network error for example, does not move the money twice.
 - **Closing a customer account:** the data is kept for 5 years, as anti-money laundering rules require, then a nightly job erases it. The Keycloak user is deleted after the database transaction, so that a slow call to Keycloak never holds locks on the accounts.
